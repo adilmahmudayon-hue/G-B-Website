@@ -1,34 +1,20 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
-
-:root {
-  font-family: 'DM Sans', sans-serif;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 * {
   box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
   margin: 0;
+  padding: 0;
 }
 
 body {
-  min-height: 100vh;
+  font-family: 'Inter', sans-serif;
+  background: #f7f6fb;
+  color: #29243b;
 }
 
 button,
 input,
-textarea,
 select {
   font: inherit;
 }
@@ -37,30 +23,10 @@ button {
   cursor: pointer;
 }
 
+#root {
+  min-height: 100vh;
+}
+
 img {
   max-width: 100%;
-  display: block;
-}
-
-::selection {
-  color: white;
-  background: #70429a;
-}
-
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f8f7fb;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #d8c9e3;
-  border-radius: 20px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a98bbd;
 }

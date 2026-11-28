@@ -16,7 +16,6 @@ import {
   Phone,
   Mail,
   MessageCircle,
-  MapPin,
   CheckCircle,
   Printer,
 } from "lucide-react";
@@ -97,10 +96,31 @@ useEffect(() => {
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [mobileMenu, setMobileMenu] = useState(false);
 
-  const [selectedProduct, setSelectedProduct] =
-    useState<Product | null>(null);
+ const [selectedProduct, setSelectedProduct] =
+  useState<Product | null>(null);
 
-  const [quantity, setQuantity] = useState(1);
+const [quantity, setQuantity] = useState(1);
+const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+
+const selectedProductImages = selectedProduct
+  ? selectedProduct.images && selectedProduct.images.length > 0
+    ? selectedProduct.images
+    : selectedProduct.image
+      ? [selectedProduct.image]
+      : []
+  : [];
+
+useEffect(() => {
+  if (selectedProductImages.length <= 1) return;
+
+  const interval = window.setInterval(() => {
+    setSelectedImageIndex((current) =>
+      (current + 1) % selectedProductImages.length
+    );
+  }, 3000);
+
+  return () => window.clearInterval(interval);
+}, [selectedProduct?.id, selectedProductImages.length]);
 
   const cartCount = cartItems.reduce(
     (total, item) => total + item.quantity,
@@ -124,18 +144,25 @@ useEffect(() => {
   );
 
   const visibleProducts = products.filter((product) => {
-    const matchesCategory =
-      activeCategory === "all" || product.category === activeCategory;
+  const productCategory = String(product.category).toLowerCase().trim();
 
-    const matchesSegment =
-      activeSegment === "all" || product.segment === activeSegment;
+  const matchesCategory =
+    activeCategory === "all" ||
+    productCategory === activeCategory.toLowerCase();
 
-    const searchText = search.toLowerCase().trim();
+  const matchesSegment =
+    activeSegment === "all" ||
+    String(product.segment).toLowerCase().trim() ===
+      activeSegment.toLowerCase();
 
-   const matchesSearch =
-  product.name.toLowerCase().includes(searchText);
-    return matchesCategory && matchesSegment && matchesSearch;
-  });
+  const searchText = search.toLowerCase().trim();
+
+  const matchesSearch =
+    product.name.toLowerCase().includes(searchText);
+
+  return matchesCategory && matchesSegment && matchesSearch;
+});
+
 
   const saveCart = (items: CartItem[]) => {
     setCartItems(items);
@@ -292,13 +319,38 @@ useEffect(() => {
           </a>
 
           <nav className={`navigation ${mobileMenu ? "navigation-open" : ""}`}>
-            <button onClick={() => changeCategory("all")}>Home</button>
-            <button onClick={() => changeCategory("cosmetics")}>
-              Cosmetics
-            </button>
-            <button onClick={() => changeCategory("skincare")}>
-              Skincare
-            </button>
+          <button
+  onClick={() => {
+    changeCategory("all");
+    document.getElementById("products")?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }}
+>
+  Home
+</button>
+
+<button
+  onClick={() => {
+    changeCategory("cosmetics");
+    document.getElementById("products")?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }}
+>
+  Cosmetics
+</button>
+
+<button
+  onClick={() => {
+    changeCategory("skincare");
+    document.getElementById("products")?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }}
+>
+  Skincare
+</button>
             <a href="#our-story" onClick={() => setMobileMenu(false)}>
               Our Story
             </a>
@@ -389,7 +441,10 @@ onKeyDown={(event) => {
                 <div className="cart-items">
                   {cartItems.map((item) => (
                     <div className="cart-item" key={item.product.id}>
-                      <img src={item.product.image} alt={item.product.name} />
+                      <img
+  src={item.product.images?.[0] || item.product.image}
+  alt={item.product.name}
+/>
 
                       <div className="cart-item-details">
                         <h3>{item.product.name}</h3>
@@ -498,7 +553,10 @@ onKeyDown={(event) => {
     {heroProducts.length > 0 && (
       <img
         key={heroProducts[heroIndex]?.id}
-        src={heroProducts[heroIndex]?.image}
+        src={
+  heroProducts[heroIndex]?.images?.[0] ||
+  heroProducts[heroIndex]?.image
+}
         alt={heroProducts[heroIndex]?.name || "G&B beauty product"}
         className="hero-slide-image"
       />
@@ -636,13 +694,17 @@ onKeyDown={(event) => {
               <article
                 className="product-card"
                 key={product.id}
-                onClick={() => {
-                  setSelectedProduct(product);
-                  setQuantity(1);
-                }}
+               onClick={() => {
+  setSelectedProduct(product);
+  setQuantity(1);
+  setSelectedImageIndex(0);
+}}
               >
                 <div className="product-image-wrap">
-                  <img src={product.image} alt={product.name} />
+                  <img
+  src={product.images?.[0] || product.image}
+  alt={product.name}
+/>
 
                   {product.featured && (
                     <span className="product-tag">FEATURED</span>
@@ -743,7 +805,8 @@ onKeyDown={(event) => {
           </div>
         </section>
 
-     {/* CONTACT */}
+   
+{/* CONTACT */}
 <section className="contact-section" id="contact">
   <span className="eyebrow">WE ARE HERE FOR YOU</span>
   <h2>Let's Talk Beauty</h2>
@@ -755,22 +818,21 @@ onKeyDown={(event) => {
     <a href="tel:+8801707724260" className="contact-card">
       <span className="contact-icon"><Phone /></span>
       <h3>Call Us</h3>
-      <p>Speak directly with our team</p>
+      <p>Contact Gorgeous & Beautiful</p>
       <strong>+880 1707-724260</strong>
     </a>
 
-
-<a
-  href="https://www.instagram.com/"
-  target="_blank"
-  rel="noreferrer"
-  className="contact-card"
->
-  <span className="contact-icon instagram-icon">◎</span>
-  <h3>Instagram</h3>
-  <p>Discover beauty and lifestyle updates</p>
-  <strong>Visit Our Instagram ↗</strong>
-</a>
+    <a
+      href="https://www.instagram.com/"
+      target="_blank"
+      rel="noreferrer"
+      className="contact-card"
+    >
+      <span className="contact-icon instagram-icon">◎</span>
+      <h3>Instagram</h3>
+      <p>Discover beauty and lifestyle updates</p>
+      <strong>Visit Our Instagram ↗</strong>
+    </a>
 
     <a
       href="https://wa.me/8801707724260"
@@ -780,7 +842,7 @@ onKeyDown={(event) => {
     >
       <span className="contact-icon"><MessageCircle /></span>
       <h3>WhatsApp</h3>
-      <p>Chat with us about products and orders</p>
+      <p>Chat with our team</p>
       <strong>+880 1707-724260</strong>
     </a>
 
@@ -790,81 +852,38 @@ onKeyDown={(event) => {
     >
       <span className="contact-icon"><Mail /></span>
       <h3>Email Us</h3>
-      <p>Send us your questions anytime</p>
+      <p>Contact the owner</p>
       <strong>gorgeousbeautiful2017@gmail.com</strong>
     </a>
 
-    <a
-      href="https://www.facebook.com/Gorgeousandbeauti"
-      target="_blank"
-      rel="noreferrer"
-      className="contact-card"
-    >
-      <span className="facebook-letter">f</span>
-      <h3>Facebook</h3>
-      <p>Follow Gorgeous&Beautiful for updates</p>
-      <strong>Visit Our Facebook Page ↗</strong>
-    </a>
-  </div>
-
-  <div className="contact-locations">
-    <div className="contact-location-heading">
-      <MapPin size={20} />
-      <h3>Our Listed Locations</h3>
-    </div>
-    <p>Chittagong, Dhaka, Comilla, Kushtia and Narayanganj, Bangladesh.</p>
-    <span>
-      These are the locations listed on our business page; please contact us
-      to confirm delivery availability for your area.
-    </span>
-  </div>
-
-  {/* FACEBOOK QR CODE PLACEHOLDER */}
-  <div className="facebook-qr-section">
-    <div className="facebook-qr-frame">
-      <div className="qr-placeholder">
-        <span className="facebook-qr-letter">f</span>
-        <span>QR CODE</span>
-        <small>IMAGE WILL BE ADDED LATER</small>
-      </div>
-    </div>
-
-    <div className="facebook-qr-content">
-      <span className="eyebrow">CONNECT WITH G&B</span>
-      <h3>Scan to Visit Our Facebook Page</h3>
-      <p>
-        Follow Gorgeous&Beautiful for new arrivals, beauty products and
-        updates. Our original Facebook QR code will appear here.
-      </p>
+    <div className="contact-card facebook-contact-card">
       <a
         href="https://www.facebook.com/Gorgeousandbeauti"
         target="_blank"
         rel="noreferrer"
-        className="facebook-visit-link"
+        className="facebook-contact-link"
       >
-        Visit Facebook Page <ArrowRight size={17} />
+        <span className="facebook-letter">f</span>
+        <h3>Facebook</h3>
+        <p>Follow Gorgeous & Beautiful</p>
+        <strong>Visit Our Facebook Page ↗</strong>
       </a>
+
+      <div className="facebook-qr-frame">
+        <div className="qr-placeholder">
+          <span className="facebook-qr-letter">f</span>
+          <span>QR CODE</span>
+          <small>IMAGE WILL BE ADDED LATER</small>
+        </div>
+      </div>
+
+      <span className="facebook-qr-caption">
+        Scan to visit our Facebook page
+      </span>
     </div>
   </div>
-
-  <div className="contact-actions">
-    <a
-      className="primary-button"
-      href="https://wa.me/8801707724260"
-      target="_blank"
-      rel="noreferrer"
-    >
-      Chat on WhatsApp <ArrowRight size={18} />
-    </a>
-
-    <a
-      className="secondary-button"
-      href="mailto:gorgeousbeautiful2017@gmail.com"
-    >
-      Send us an Email
-    </a>
-  </div>
 </section>
+
 
         {/* PRODUCT DETAILS */}
         {selectedProduct && (
@@ -883,12 +902,78 @@ onKeyDown={(event) => {
                 <X size={24} />
               </button>
 
-              <div className="modal-product-image">
-                <img
-                  src={selectedProduct.image}
-                  alt={selectedProduct.name}
-                />
-              </div>
+             <div className="modal-product-gallery">
+  <div className="modal-product-image">
+    {selectedProductImages.length > 0 ? (
+      <img
+        key={`${selectedProduct.id}-${selectedImageIndex}`}
+        src={selectedProductImages[selectedImageIndex]}
+        alt={`${selectedProduct.name} - Photo ${selectedImageIndex + 1}`}
+        className="gallery-main-image"
+      />
+    ) : (
+      <div className="gallery-image-placeholder">
+        Product image coming soon
+      </div>
+    )}
+
+    {selectedProductImages.length > 1 && (
+      <>
+        <button
+          type="button"
+          className="gallery-arrow gallery-prev"
+          onClick={() =>
+            setSelectedImageIndex((current) =>
+              (current - 1 + selectedProductImages.length) %
+              selectedProductImages.length
+            )
+          }
+          aria-label="Previous product photo"
+        >
+          ‹
+        </button>
+
+        <button
+          type="button"
+          className="gallery-arrow gallery-next"
+          onClick={() =>
+            setSelectedImageIndex((current) =>
+              (current + 1) % selectedProductImages.length
+            )
+          }
+          aria-label="Next product photo"
+        >
+          ›
+        </button>
+
+        <span className="gallery-counter">
+          {selectedImageIndex + 1} / {selectedProductImages.length}
+        </span>
+      </>
+    )}
+  </div>
+
+  {selectedProductImages.length > 1 && (
+    <div className="gallery-thumbnails">
+      {selectedProductImages.map((photo, index) => (
+        <button
+          type="button"
+          key={`${selectedProduct.id}-photo-${index}`}
+          className={`gallery-thumbnail ${
+            selectedImageIndex === index ? "active" : ""
+          }`}
+          onClick={() => setSelectedImageIndex(index)}
+          aria-label={`View product photo ${index + 1}`}
+        >
+          <img
+            src={photo}
+            alt={`${selectedProduct.name} thumbnail ${index + 1}`}
+          />
+        </button>
+      ))}
+    </div>
+  )}
+</div>
 
               <div className="modal-product-info">
                 <span className="eyebrow">G&B COLLECTION</span>
@@ -1207,43 +1292,26 @@ onKeyDown={(event) => {
             </a>
           </div>
 
-          <div className="footer-socials">
-  <a
-    href="https://wa.me/8801707724260"
-    target="_blank"
-    rel="noreferrer"
-    className="social-link"
-    aria-label="WhatsApp"
-  >
-    <MessageCircle size={20} />
-  </a>
+  
+        </div>
 
-  <a
-    href="https://www.facebook.com/Gorgeousandbeauti"
-    target="_blank"
-    rel="noreferrer"
-    className="social-link"
-    aria-label="Facebook"
-  >
-    <span className="facebook-letter">f</span>
-  </a>
+        
+<div className="footer-bottom">
+  <span>© {new Date().getFullYear()} Gorgeous & Beautiful.</span>
+  <span>Made with love for your beauty.</span>
+</div>
 
-  <a
-    href="https://www.instagram.com/"
-    target="_blank"
-    rel="noreferrer"
-    className="social-link"
-    aria-label="Instagram"
-  >
-    <span className="instagram-letter">◎</span>
+<div className="developer-credit">
+  <p>Website Designed & Developed By</p>
+  <h3>Adil Mahmud Ayon</h3>
+  <a href="tel:+8801862695696">
+    Contact: 01862695696
+  </a>
+  <a href="mailto:adilmahmudayon@gmail.com">
+    Email: adilmahmudayon@gmail.com
   </a>
 </div>
-        </div>
 
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Gorgeous & Beautiful.</span>
-          <span>Made with love for your beauty.</span>
-        </div>
       </footer>
     </div>
   );

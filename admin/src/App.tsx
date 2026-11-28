@@ -1,13 +1,30 @@
-
+import ProductManagement from "./ProductManagement";
 import { useMemo, useState } from "react";
 import {
-  LayoutDashboard, ShoppingBag, Package, Users, ChartNoAxesCombined,
-  Settings, Menu, X, Bell, Search, TrendingUp, Clock,
-  CheckCircle, Truck, AlertTriangle, Plus, ArrowUpRight,
-  Eye, Printer, Phone, MapPin,
-  ClipboardList, Ban
+  LayoutDashboard,
+  ShoppingBag,
+  Package,
+  Users,
+  ChartNoAxesCombined,
+  Settings,
+  Menu,
+  X,
+  Bell,
+  Search,
+  TrendingUp,
+  Clock,
+  CheckCircle,
+  Truck,
+  AlertTriangle,
+  Eye,
+  Printer,
+  Phone,
+  MapPin,
+  ClipboardList,
+  Ban,
+  Save,
+  ArrowUpRight,
 } from "lucide-react";
-import "./App.css";
 
 type OrderStatus =
   | "Pending"
@@ -42,222 +59,182 @@ const initialOrders: Order[] = [
   {
     id: "GB-1025",
     customer: "Nusrat Jahan",
-    phone: "01712345678",
-    address: "House 12, Road 5, Dhanmondi, Dhaka",
+    phone: "01700000001",
+    address: "Dhanmondi, Dhaka",
     area: "Dhaka",
     items: [
-      { name: "Glow Face Cream", quantity: 1, price: 1250 },
-      { name: "Beauty Essentials", quantity: 1, price: 950 }
+      { name: "Beauty Cream", quantity: 2, price: 450 },
+      { name: "Face Wash", quantity: 1, price: 320 },
     ],
-    subtotal: 2200,
+    subtotal: 1220,
     delivery: 70,
-    total: 2270,
+    total: 1290,
     status: "Pending",
     payment: "Cash on Delivery",
-    date: "26 Nov 2026, 10:30 AM",
-    notes: "Please call before delivery."
+    date: "2026-11-26",
+    notes: "Please call before delivery.",
   },
   {
     id: "GB-1024",
-    customer: "Sadia Rahman",
-    phone: "01812345678",
-    address: "Uttara Sector 7, Dhaka",
+    customer: "Sadia Akter",
+    phone: "01700000002",
+    address: "Uttara, Dhaka",
     area: "Dhaka",
-    items: [
-      { name: "Vitamin C Serum", quantity: 1, price: 1850 }
-    ],
-    subtotal: 1850,
+    items: [{ name: "Lipstick", quantity: 2, price: 550 }],
+    subtotal: 1100,
     delivery: 70,
-    total: 1920,
+    total: 1170,
     status: "Confirmed",
     payment: "Cash on Delivery",
-    date: "26 Nov 2026, 09:15 AM",
-    notes: ""
+    date: "2026-11-26",
+    notes: "",
   },
   {
     id: "GB-1023",
-    customer: "Ayesha Khan",
-    phone: "01912345678",
-    address: "Agrabad, Chittagong",
+    customer: "Mim Rahman",
+    phone: "01700000003",
+    address: "Chattogram, Bangladesh",
     area: "Outside Dhaka",
-    items: [
-      { name: "Skin Care Combo", quantity: 1, price: 2450 }
-    ],
-    subtotal: 2450,
+    items: [{ name: "Skin Care Set", quantity: 1, price: 1850 }],
+    subtotal: 1850,
     delivery: 150,
-    total: 2600,
+    total: 2000,
     status: "Completed",
     payment: "Cash on Delivery",
-    date: "25 Nov 2026, 04:20 PM",
-    notes: ""
+    date: "2026-11-25",
+    notes: "",
   },
   {
     id: "GB-1022",
-    customer: "Maliha Ahmed",
-    phone: "01612345678",
-    address: "Narayanganj Sadar, Narayanganj",
-    area: "Outside Dhaka",
-    items: [
-      { name: "Beauty Essentials", quantity: 1, price: 950 }
-    ],
-    subtotal: 950,
-    delivery: 150,
-    total: 1100,
+    customer: "Farzana Islam",
+    phone: "01700000004",
+    address: "Mirpur, Dhaka",
+    area: "Dhaka",
+    items: [{ name: "Body Lotion", quantity: 3, price: 400 }],
+    subtotal: 1200,
+    delivery: 70,
+    total: 1270,
     status: "Delivered",
     payment: "Cash on Delivery",
-    date: "24 Nov 2026, 11:00 AM",
-    notes: ""
+    date: "2026-11-24",
+    notes: "Leave with security if unavailable.",
   },
   {
     id: "GB-1021",
-    customer: "Farhana Islam",
-    phone: "01512345678",
-    address: "Mirpur 10, Dhaka",
-    area: "Dhaka",
-    items: [
-      { name: "Glow Face Cream", quantity: 2, price: 1250 }
-    ],
-    subtotal: 2500,
-    delivery: 70,
-    total: 2570,
+    customer: "Tanjila Ahmed",
+    phone: "01700000005",
+    address: "Rajshahi, Bangladesh",
+    area: "Outside Dhaka",
+    items: [{ name: "Beauty Cream", quantity: 1, price: 450 }],
+    subtotal: 450,
+    delivery: 150,
+    total: 600,
     status: "Cancelled",
     payment: "Cash on Delivery",
-    date: "23 Nov 2026, 02:10 PM",
-    notes: "Customer requested cancellation."
-  }
-];
-
-const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard },
-  { name: "Orders", icon: ShoppingBag },
-  { name: "Products", icon: Package },
-  { name: "Customers", icon: Users },
-  { name: "Sales Reports", icon: ChartNoAxesCombined },
-  { name: "Settings", icon: Settings }
+    date: "2026-11-23",
+    notes: "Customer cancelled.",
+  },
 ];
 
 const money = (amount: number) =>
-  `৳ ${amount.toLocaleString("en-BD")}`;
+  `৳${amount.toLocaleString("en-BD")}`;
 
 function App() {
-  const [active, setActive] = useState("Dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [orderFilter, setOrderFilter] = useState("All");
+  const [activePage, setActivePage] = useState("Dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [orderSearch, setOrderSearch] = useState("");
+  const [orderFilter, setOrderFilter] = useState("All");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  const [dhakaDelivery, setDhakaDelivery] = useState(70);
+  const [outsideDelivery, setOutsideDelivery] = useState(150);
+  const [deliverySaved, setDeliverySaved] = useState(false);
+
+ const [totalProducts, setTotalProducts] = useState(() => {
+  try {
+    const saved = localStorage.getItem("gb-admin-products");
+    return saved ? JSON.parse(saved).length : 0;
+  } catch {
+    return 0;
+  }
+});
+
+  const totalCustomers = new Set(orders.map((order) => order.phone)).size;
 
   const totalSales = orders
-    .filter(order => order.status === "Completed" || order.status === "Delivered")
-    .reduce((sum, order) => sum + order.total, 0);
+    .filter(
+      (order) =>
+        order.status === "Completed" || order.status === "Delivered"
+    )
+    .reduce((sum, order) => sum + order.subtotal, 0);
 
   const pendingCount = orders.filter(
-    order => order.status === "Pending"
+    (order) => order.status === "Pending"
+  ).length;
+
+  const confirmedCount = orders.filter(
+    (order) => order.status === "Confirmed"
   ).length;
 
   const completedCount = orders.filter(
-    order => order.status === "Completed" || order.status === "Delivered"
+    (order) =>
+      order.status === "Completed" || order.status === "Delivered"
   ).length;
 
   const filteredOrders = useMemo(() => {
-    return orders.filter(order => {
+    return orders.filter((order) => {
+      const matchesSearch =
+        order.id.toLowerCase().includes(orderSearch.toLowerCase()) ||
+        order.customer.toLowerCase().includes(orderSearch.toLowerCase()) ||
+        order.phone.includes(orderSearch);
+
       const matchesFilter =
         orderFilter === "All" || order.status === orderFilter;
 
-      const query = orderSearch.toLowerCase().trim();
-
-      const matchesSearch =
-        order.id.toLowerCase().includes(query) ||
-        order.customer.toLowerCase().includes(query) ||
-        order.phone.includes(query);
-
-      return matchesFilter && matchesSearch;
+      return matchesSearch && matchesFilter;
     });
-  }, [orders, orderFilter, orderSearch]);
+  }, [orders, orderSearch, orderFilter]);
 
-  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
-    setOrders(current =>
-      current.map(order =>
+  function updateOrderStatus(orderId: string, status: OrderStatus) {
+    setOrders((currentOrders) =>
+      currentOrders.map((order) =>
         order.id === orderId ? { ...order, status } : order
       )
     );
 
-    setSelectedOrder(current =>
-      current?.id === orderId ? { ...current, status } : current
+    setSelectedOrder((currentOrder) =>
+      currentOrder?.id === orderId
+        ? { ...currentOrder, status }
+        : currentOrder
     );
-  };
+  }
 
-  const statusClass = (status: OrderStatus) =>
-    status.toLowerCase().replace(" ", "-");
+  function saveDeliverySettings() {
+    setDeliverySaved(true);
+    window.setTimeout(() => setDeliverySaved(false), 2500);
+  }
 
-  const printReceipt = () => {
-    window.print();
-  };
-
-  const openPage = (page: string) => {
-    setActive(page);
+  function openPage(page: string) {
+    setActivePage(page);
     setSidebarOpen(false);
-    setSelectedOrder(null);
-  };
+  }
+
+  function printReceipt() {
+    window.print();
+  }
+
+  const menuItems = [
+    { name: "Dashboard", icon: LayoutDashboard },
+    { name: "Orders", icon: ShoppingBag },
+    { name: "Products", icon: Package },
+    { name: "Customers", icon: Users },
+    { name: "Sales Reports", icon: ChartNoAxesCombined },
+    { name: "Settings", icon: Settings },
+  ];
 
   return (
-    <div className="admin-layout">
-      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
-        <div className="brand">
-          <div className="brand-logo">G&B</div>
-          <div>
-            <h2>Gorgeous & Beautiful</h2>
-            <span>OWNER PANEL</span>
-          </div>
-          <button
-            className="close-sidebar"
-            onClick={() => setSidebarOpen(false)}
-          >
-            <X />
-          </button>
-        </div>
-
-        <div className="menu-label">MAIN MENU</div>
-
-        <nav>
-          {menuItems.map(item => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.name}
-                className={`nav-item ${active === item.name ? "active" : ""}`}
-                onClick={() => openPage(item.name)}
-              >
-                <Icon size={19} />
-                <span>{item.name}</span>
-                {active === item.name && <span className="active-dot" />}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="help-card">
-            <div className="help-icon">✦</div>
-            <strong>Need assistance?</strong>
-            <p>Contact your G&B support team.</p>
-            <a href="mailto:gorgeousbeautiful2017@gmail.com">
-              Get help
-            </a>
-          </div>
-
-          <div className="owner-profile">
-            <div className="owner-avatar">GB</div>
-            <div>
-              <strong>Store Owner</strong>
-              <span>Administrator</span>
-            </div>
-            <Settings size={18} />
-          </div>
-        </div>
-      </aside>
-
+    <div className="admin-app">
       {sidebarOpen && (
         <div
           className="sidebar-overlay"
@@ -265,434 +242,676 @@ function App() {
         />
       )}
 
-      <main className="main-content">
-        <header className="topbar">
+      <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`}>
+        <div className="sidebar-brand">
+          <div className="brand-mark">G&B</div>
+          <div>
+            <h2>Gorgeous&Beautiful</h2>
+            <span>Admin Panel</span>
+          </div>
+          <button
+            className="sidebar-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="sidebar-label">MENU</div>
+
+        <nav className="sidebar-nav">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <button
+                key={item.name}
+                className={`sidebar-link ${
+                  activePage === item.name ? "active" : ""
+                }`}
+                onClick={() => openPage(item.name)}
+              >
+                <Icon size={19} />
+                <span>{item.name}</span>
+
+                {item.name === "Orders" && pendingCount > 0 && (
+                  <span className="sidebar-count">{pendingCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="sidebar-help">
+            <div className="help-icon">
+              <AlertTriangle size={20} />
+            </div>
+            <strong>Need assistance?</strong>
+            <p>Contact your website administrator.</p>
+          </div>
+
+          <div className="sidebar-profile">
+            <div className="profile-avatar">A</div>
+            <div>
+              <strong>Administrator</strong>
+              <span>Store Manager</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main className="admin-main">
+        <header className="admin-topbar">
           <div className="topbar-left">
             <button
-              className="mobile-menu"
+              className="menu-toggle"
               onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
             >
-              <Menu />
+              <Menu size={22} />
             </button>
 
-            <div>
-              <span className="breadcrumb">G&B / {active}</span>
-              <h1>{active}</h1>
+            <div className="breadcrumb">
+              <span>Admin</span>
+              <span className="breadcrumb-divider">/</span>
+              <strong>{activePage}</strong>
             </div>
           </div>
 
           <div className="topbar-right">
-            <button className="icon-button">
-              <Search />
+            <button className="topbar-icon" aria-label="Notifications">
+              <Bell size={20} />
+              {pendingCount > 0 && <span className="notification-dot" />}
             </button>
-            <button className="icon-button notification">
-              <Bell />
-              <i />
-            </button>
-            <div className="top-owner">
-              <div className="owner-avatar">GB</div>
-              <span>Owner</span>
+
+            <div className="topbar-user">
+              <div className="profile-avatar">A</div>
+              <div className="topbar-user-info">
+                <strong>Admin</strong>
+                <span>Administrator</span>
+              </div>
             </div>
           </div>
         </header>
 
-        {/* DASHBOARD */}
-        {active === "Dashboard" && (
-          <div className="dashboard">
-            <section className="welcome-section">
-              <div>
-                <span className="welcome-tag">STORE OVERVIEW</span>
-                <h2>Welcome back, Owner! 👋</h2>
-                <p>Here's what's happening with your store today.</p>
-              </div>
-
-              <button
-                className="primary-button"
-                onClick={() => openPage("Products")}
-              >
-                <Plus size={17} /> Add New Product
-              </button>
-            </section>
-
-            <section className="stats-grid">
-              <div className="stat-card">
-                <div className="stat-top">
-                  <span>Total Sales</span>
-                  <div className="stat-icon purple"><TrendingUp /></div>
+        <div className="admin-content">
+          {/* DASHBOARD */}
+          {activePage === "Dashboard" && (
+            <section className="dashboard-page">
+              <div className="page-heading">
+                <div>
+                  <p className="eyebrow">STORE OVERVIEW</p>
+                  <h1>Dashboard</h1>
+                  <p className="page-subtitle">
+                    Manage your store and monitor your business.
+                  </p>
                 </div>
-                <h2>{money(totalSales)}</h2>
-                <span className="stat-note">Completed and delivered orders</span>
               </div>
 
-              <div className="stat-card">
-                <div className="stat-top">
-                  <span>Total Orders</span>
-                  <div className="stat-icon pink"><ShoppingBag /></div>
-                </div>
-                <h2>{orders.length}</h2>
-                <span className="stat-note">All received orders</span>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-top">
-                  <span>Pending Orders</span>
-                  <div className="stat-icon orange"><Clock /></div>
-                </div>
-                <h2>{pendingCount}</h2>
-                <span className="stat-note">Awaiting confirmation</span>
-              </div>
-
-              <div className="stat-card">
-                <div className="stat-top">
-                  <span>Completed Orders</span>
-                  <div className="stat-icon green"><CheckCircle /></div>
-                </div>
-                <h2>{completedCount}</h2>
-                <span className="stat-note">Completed or delivered</span>
-              </div>
-            </section>
-
-            <section className="dashboard-grid">
-              <div className="panel orders-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h3>Recent Orders</h3>
-                    <p>Keep track of your latest orders</p>
+              <div className="dashboard-stats">
+                <div className="stat-card">
+                  <div className="stat-icon purple">
+                    <ShoppingBag size={22} />
                   </div>
+                  <div className="stat-info">
+                    <span>Total Orders</span>
+                    <h2>{orders.length}</h2>
+                  </div>
+                  <div className="stat-bottom">
+                    <span>All order records</span>
+                    <ArrowUpRight size={16} />
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon pink">
+                    <Package size={22} />
+                  </div>
+                  <div className="stat-info">
+                    <span>Total Products</span>
+                    <h2>{totalProducts}</h2>
+                  </div>
+                  <div className="stat-bottom">
+                    <span>Products in store</span>
+                    <ArrowUpRight size={16} />
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon blue">
+                    <Users size={22} />
+                  </div>
+                  <div className="stat-info">
+                    <span>Total Customers</span>
+                    <h2>{totalCustomers}</h2>
+                  </div>
+                  <div className="stat-bottom">
+                    <span>Unique order contacts</span>
+                    <ArrowUpRight size={16} />
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon green">
+                    <TrendingUp size={22} />
+                  </div>
+                  <div className="stat-info">
+                    <span>Total Sales</span>
+                    <h2>{money(totalSales)}</h2>
+                  </div>
+                  <div className="stat-bottom">
+                    <span>Completed and delivered</span>
+                    <ArrowUpRight size={16} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="dashboard-lower">
+                <section className="admin-panel delivery-settings-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Delivery Settings</h2>
+                      <p>Customize your delivery charges.</p>
+                    </div>
+                    <div className="panel-icon">
+                      <Truck size={21} />
+                    </div>
+                  </div>
+
+                  <div className="delivery-settings-grid">
+                    <div className="delivery-setting-field">
+                      <label htmlFor="dhaka-delivery">
+                        Inside Dhaka
+                      </label>
+                      <div className="delivery-input-wrap">
+                        <span>৳</span>
+                        <input
+                          id="dhaka-delivery"
+                          type="number"
+                          min="0"
+                          value={dhakaDelivery}
+                          onChange={(event) => {
+                            setDhakaDelivery(
+                              Math.max(0, Number(event.target.value))
+                            );
+                            setDeliverySaved(false);
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="delivery-setting-field">
+                      <label htmlFor="outside-delivery">
+                        Outside Dhaka
+                      </label>
+                      <div className="delivery-input-wrap">
+                        <span>৳</span>
+                        <input
+                          id="outside-delivery"
+                          type="number"
+                          min="0"
+                          value={outsideDelivery}
+                          onChange={(event) => {
+                            setOutsideDelivery(
+                              Math.max(0, Number(event.target.value))
+                            );
+                            setDeliverySaved(false);
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="delivery-settings-footer">
+                    <p>
+                      <Truck size={15} />
+                      Delivery fees are shown in Bangladeshi Taka.
+                    </p>
+
+                    <button
+                      className="primary-button"
+                      onClick={saveDeliverySettings}
+                    >
+                      <Save size={17} />
+                      Save Settings
+                    </button>
+                  </div>
+
+                  {deliverySaved && (
+                    <div className="settings-saved">
+                      <CheckCircle size={16} />
+                      Delivery settings saved locally.
+                    </div>
+                  )}
+                </section>
+
+                <section className="admin-panel order-summary-panel">
+                  <div className="panel-heading">
+                    <div>
+                      <h2>Order Summary</h2>
+                      <p>Current order status overview.</p>
+                    </div>
+                    <div className="panel-icon">
+                      <ClipboardList size={21} />
+                    </div>
+                  </div>
+
+                  <div className="summary-status-list">
+                    <div className="summary-status-row">
+                      <span className="summary-status-label">
+                        <span className="status-dot pending-dot" />
+                        Pending
+                      </span>
+                      <strong>{pendingCount}</strong>
+                    </div>
+
+                    <div className="summary-status-row">
+                      <span className="summary-status-label">
+                        <span className="status-dot confirmed-dot" />
+                        Confirmed
+                      </span>
+                      <strong>{confirmedCount}</strong>
+                    </div>
+
+                    <div className="summary-status-row">
+                      <span className="summary-status-label">
+                        <span className="status-dot completed-dot" />
+                        Completed / Delivered
+                      </span>
+                      <strong>{completedCount}</strong>
+                    </div>
+                  </div>
+
                   <button
-                    className="text-button"
+                    className="secondary-button full-width"
                     onClick={() => openPage("Orders")}
                   >
-                    View all <ArrowUpRight size={15} />
+                    Manage Orders
+                    <ArrowUpRight size={17} />
                   </button>
+                </section>
+              </div>
+            </section>
+          )}
+
+          {/* ORDERS */}
+          {activePage === "Orders" && (
+            <section className="orders-page">
+              <div className="page-heading">
+                <div>
+                  <p className="eyebrow">ORDER MANAGEMENT</p>
+                  <h1>Orders</h1>
+                  <p className="page-subtitle">
+                    View orders and control their status.
+                  </p>
                 </div>
 
-                <div className="table-scroll">
-                  <table>
+                <div className="heading-action">
+                  <span className="order-total-label">
+                    {orders.length} total orders
+                  </span>
+                </div>
+              </div>
+
+              <div className="order-summary-cards">
+                <div className="order-summary-card">
+                  <div className="summary-card-icon pending">
+                    <Clock size={20} />
+                  </div>
+                  <div>
+                    <span>Pending</span>
+                    <strong>{pendingCount}</strong>
+                  </div>
+                </div>
+
+                <div className="order-summary-card">
+                  <div className="summary-card-icon confirmed">
+                    <CheckCircle size={20} />
+                  </div>
+                  <div>
+                    <span>Confirmed</span>
+                    <strong>{confirmedCount}</strong>
+                  </div>
+                </div>
+
+                <div className="order-summary-card">
+                  <div className="summary-card-icon completed">
+                    <ClipboardList size={20} />
+                  </div>
+                  <div>
+                    <span>Completed</span>
+                    <strong>{completedCount}</strong>
+                  </div>
+                </div>
+
+                <div className="order-summary-card">
+                  <div className="summary-card-icon cancelled">
+                    <Ban size={20} />
+                  </div>
+                  <div>
+                    <span>Cancelled</span>
+                    <strong>
+                      {
+                        orders.filter(
+                          (order) => order.status === "Cancelled"
+                        ).length
+                      }
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <section className="admin-panel orders-table-panel">
+                <div className="orders-toolbar">
+                  <div className="orders-toolbar-title">
+                    <h2>All Orders</h2>
+                    <span>{filteredOrders.length} results</span>
+                  </div>
+
+                  <div className="orders-toolbar-controls">
+                    <div className="search-box">
+                      <Search size={18} />
+                      <input
+                        type="text"
+                        placeholder="Search order or customer..."
+                        value={orderSearch}
+                        onChange={(event) =>
+                          setOrderSearch(event.target.value)
+                        }
+                      />
+                    </div>
+
+                    <select
+                      className="order-filter-select"
+                      value={orderFilter}
+                      onChange={(event) =>
+                        setOrderFilter(event.target.value)
+                      }
+                    >
+                      <option value="All">All Statuses</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Confirmed">Confirmed</option>
+                      <option value="Completed">Completed</option>
+                      <option value="Delivered">Delivered</option>
+                      <option value="Cancelled">Cancelled</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="table-responsive">
+                  <table className="admin-table">
                     <thead>
                       <tr>
-                        <th>ORDER ID</th>
-                        <th>CUSTOMER</th>
-                        <th>PRODUCT</th>
-                        <th>AMOUNT</th>
-                        <th>STATUS</th>
+                        <th>Order ID</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {filteredOrders.map((order) => (
+                        <tr key={order.id}>
+                          <td>
+                            <strong className="order-id">{order.id}</strong>
+                          </td>
+
+                          <td>
+                            <div className="customer-cell">
+                              <strong>{order.customer}</strong>
+                              <span>{order.phone}</span>
+                            </div>
+                          </td>
+
+                          <td>{order.date}</td>
+                          <td>
+                            <strong>{money(order.total)}</strong>
+                          </td>
+
+                          <td>
+                            <span
+                              className={`status-badge ${order.status
+                                .toLowerCase()
+                                .replace(" ", "-")}`}
+                            >
+                              {order.status}
+                            </span>
+                          </td>
+
+                          <td>
+                            <button
+                              className="table-action-button"
+                              onClick={() => setSelectedOrder(order)}
+                              title="View order"
+                            >
+                              <Eye size={17} />
+                              View
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+
+                      {filteredOrders.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="empty-table">
+                            No orders found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+          )}
+
+         
+{/* PRODUCTS */}
+{activePage === "Products" && (
+  <ProductManagement onProductCountChange={setTotalProducts} />
+)}
+
+
+          {/* CUSTOMERS */}
+          {activePage === "Customers" && (
+            <section className="placeholder-page">
+              <div className="page-heading">
+                <div>
+                  <p className="eyebrow">CUSTOMER MANAGEMENT</p>
+                  <h1>Customers</h1>
+                  <p className="page-subtitle">
+                    View customers who have placed orders.
+                  </p>
+                </div>
+              </div>
+
+              <div className="admin-panel">
+                <div className="table-responsive">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Total Orders</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {orders.slice(0, 4).map(order => (
-                        <tr key={order.id}>
-                          <td className="order-id">#{order.id}</td>
-                          <td>{order.customer}</td>
-                          <td>{order.items.map(item => item.name).join(", ")}</td>
-                          <td className="amount">{money(order.total)}</td>
+                      {Array.from(
+                        new Map(
+                          orders.map((order) => [order.phone, order])
+                        ).values()
+                      ).map((customer) => (
+                        <tr key={customer.phone}>
                           <td>
-                            <span className={`status ${statusClass(order.status)}`}>
-                              {order.status}
-                            </span>
+                            <strong>{customer.customer}</strong>
+                          </td>
+                          <td>{customer.phone}</td>
+                          <td>
+                            {
+                              orders.filter(
+                                (order) => order.phone === customer.phone
+                              ).length
+                            }
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="demo-note">
-                  Sample preview data — backend integration will connect real orders.
+              </div>
+            </section>
+          )}
+
+          {/* SALES REPORTS */}
+          {activePage === "Sales Reports" && (
+            <section className="placeholder-page">
+              <div className="page-heading">
+                <div>
+                  <p className="eyebrow">BUSINESS PERFORMANCE</p>
+                  <h1>Sales Reports</h1>
+                  <p className="page-subtitle">
+                    Overview of completed and delivered sales.
+                  </p>
+                </div>
+              </div>
+
+              <div className="dashboard-stats">
+                <div className="stat-card">
+                  <div className="stat-icon green">
+                    <TrendingUp size={22} />
+                  </div>
+                  <div className="stat-info">
+                    <span>Total Sales</span>
+                    <h2>{money(totalSales)}</h2>
+                  </div>
+                </div>
+
+                <div className="stat-card">
+                  <div className="stat-icon purple">
+                    <ShoppingBag size={22} />
+                  </div>
+                  <div className="stat-info">
+                    <span>Completed Orders</span>
+                    <h2>{completedCount}</h2>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* SETTINGS */}
+          {activePage === "Settings" && (
+            <section className="placeholder-page">
+              <div className="page-heading">
+                <div>
+                  <p className="eyebrow">STORE CONFIGURATION</p>
+                  <h1>Settings</h1>
+                  <p className="page-subtitle">
+                    Configure basic store settings.
+                  </p>
+                </div>
+              </div>
+
+              <div className="admin-panel placeholder-panel">
+                <div className="placeholder-icon">
+                  <Settings size={30} />
+                </div>
+                <h2>Store Settings</h2>
+                <p>
+                  Store information, payment settings, and other
+                  configurations will be added here.
                 </p>
               </div>
-
-              <div className="panel stock-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h3>Inventory Overview</h3>
-                    <p>Monitor your stock levels</p>
-                  </div>
-                  <Package size={20} className="muted-icon" />
-                </div>
-
-                <div className="stock-empty">
-                  <div className="stock-empty-icon"><Package size={27} /></div>
-                  <strong>No inventory data yet</strong>
-                  <p>Add products to start tracking your stock.</p>
-                  <button
-                    className="outline-button"
-                    onClick={() => openPage("Products")}
-                  >
-                    Manage Products
-                  </button>
-                </div>
-              </div>
             </section>
+          )}
 
-            <section className="bottom-grid">
-              <div className="panel quick-panel">
-                <h3>Quick Actions</h3>
-                <p>Common tasks for your store</p>
-                <div className="quick-actions">
-                  <button onClick={() => openPage("Products")}>
-                    <Package /><span>Add Product</span><ArrowUpRight />
-                  </button>
-                  <button onClick={() => openPage("Orders")}>
-                    <ShoppingBag /><span>Manage Orders</span><ArrowUpRight />
-                  </button>
-                  <button onClick={() => openPage("Customers")}>
-                    <Users /><span>View Customers</span><ArrowUpRight />
-                  </button>
-                </div>
-              </div>
-
-              <div className="panel delivery-panel">
-                <div className="delivery-icon"><Truck /></div>
-                <div>
-                  <h3>Delivery Settings</h3>
-                  <p>Dhaka: ৳70 · Outside Dhaka: ৳150</p>
-                  <span>Current storefront delivery rates</span>
-                </div>
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* ORDERS MANAGEMENT */}
-        {active === "Orders" && (
-          <section className="orders-page">
-            <div className="orders-welcome">
-              <div>
-                <span className="welcome-tag">ORDER MANAGEMENT</span>
-                <h2>Manage Customer Orders</h2>
-                <p>Review customer purchases and manage their order progress.</p>
-              </div>
-              <div className="orders-total-badge">
-                <ShoppingBag size={19} />
-                {orders.length} Total Orders
-              </div>
-            </div>
-
-            <div className="order-summary-cards">
-              {[
-                { label: "All Orders", value: orders.length, icon: ClipboardList },
-                { label: "Pending", value: pendingCount, icon: Clock },
-                { label: "Confirmed", value: orders.filter(o => o.status === "Confirmed").length, icon: CheckCircle },
-                { label: "Completed", value: completedCount, icon: Truck }
-              ].map(card => {
-                const Icon = card.icon;
-                return (
-                  <div className="order-summary-card" key={card.label}>
-                    <div>
-                      <span>{card.label}</span>
-                      <strong>{card.value}</strong>
-                    </div>
-                    <Icon size={23} />
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="panel order-management-panel">
-              <div className="order-toolbar">
-                <div>
-                  <h3>All Orders</h3>
-                  <p>Search, review and update customer orders.</p>
-                </div>
-
-                <label className="order-search">
-                  <Search size={17} />
-                  <input
-                    type="search"
-                    placeholder="Search order, customer or phone..."
-                    value={orderSearch}
-                    onChange={event => setOrderSearch(event.target.value)}
-                  />
-                </label>
-              </div>
-
-              <div className="order-filter-tabs">
-                {["All", "Pending", "Confirmed", "Completed", "Delivered", "Cancelled"].map(filter => (
-                  <button
-                    key={filter}
-                    className={orderFilter === filter ? "active" : ""}
-                    onClick={() => setOrderFilter(filter)}
-                  >
-                    {filter}
-                    <span>
-                      {filter === "All"
-                        ? orders.length
-                        : orders.filter(order => order.status === filter).length}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="table-scroll">
-                <table className="orders-table">
-                  <thead>
-                    <tr>
-                      <th>ORDER DETAILS</th>
-                      <th>CUSTOMER</th>
-                      <th>ORDER DATE</th>
-                      <th>TOTAL</th>
-                      <th>STATUS</th>
-                      <th>ACTION</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOrders.map(order => (
-                      <tr key={order.id}>
-                        <td>
-                          <strong className="order-id">#{order.id}</strong>
-                          <span className="table-subtext">
-                            {order.items.reduce((sum, item) => sum + item.quantity, 0)} item(s)
-                          </span>
-                        </td>
-                        <td>
-                          <strong>{order.customer}</strong>
-                          <span className="table-subtext">{order.phone}</span>
-                        </td>
-                        <td>{order.date}</td>
-                        <td className="amount">{money(order.total)}</td>
-                        <td>
-                          <span className={`status ${statusClass(order.status)}`}>
-                            {order.status}
-                          </span>
-                        </td>
-                        <td>
-                          <button
-                            className="view-order-button"
-                            onClick={() => setSelectedOrder(order)}
-                          >
-                            <Eye size={16} /> View
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                {filteredOrders.length === 0 && (
-                  <div className="orders-empty">
-                    <ShoppingBag size={35} />
-                    <h3>No matching orders</h3>
-                    <p>Try another search or order status filter.</p>
-                    <button
-                      className="outline-button"
-                      onClick={() => {
-                        setOrderFilter("All");
-                        setOrderSearch("");
-                      }}
-                    >
-                      Clear filters
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <p className="demo-note">
-              These are demonstration orders. Real customer orders will appear here after backend integration.
-            </p>
-          </section>
-        )}
-
-        {/* OTHER SECTIONS */}
-        {!["Dashboard", "Orders"].includes(active) && (
-          <section className="placeholder-page">
-            <div className="placeholder-icon">
-              <AlertTriangle size={30} />
-            </div>
-            <h2>{active}</h2>
-            <p>This section will be built in the next development step.</p>
-            <button
-              className="primary-button"
-              onClick={() => openPage("Dashboard")}
-            >
-              Back to Dashboard
-            </button>
-          </section>
-        )}
-
-        <footer className="admin-footer">
-          © 2026 Gorgeous & Beautiful. All rights reserved.
-        </footer>
+          <footer className="admin-footer">
+            <span>© 2026 Gorgeous&Beautiful</span>
+            <span>Admin Dashboard</span>
+          </footer>
+        </div>
       </main>
 
-      {/* CUSTOMER ORDER RECEIPT / DETAILS */}
+      {/* ORDER RECEIPT MODAL */}
       {selectedOrder && (
         <div
-          className="order-detail-overlay"
+          className="modal-backdrop"
           onClick={() => setSelectedOrder(null)}
         >
           <div
-            className="order-detail-modal"
-            onClick={event => event.stopPropagation()}
+            className="receipt-modal"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div className="order-detail-header no-print">
+            <div className="receipt-modal-header no-print">
               <div>
-                <span className="welcome-tag">CUSTOMER ORDER</span>
-                <h2>Order #{selectedOrder.id}</h2>
-                <p>Review the receipt and manage this order.</p>
+                <p className="eyebrow">ORDER DETAILS</p>
+                <h2>{selectedOrder.id}</h2>
               </div>
+
               <button
-                className="detail-close-button"
+                className="modal-close"
                 onClick={() => setSelectedOrder(null)}
+                aria-label="Close receipt"
               >
-                <X />
+                <X size={21} />
               </button>
             </div>
 
             <div className="receipt-content">
               <div className="receipt-brand">
-                <div className="brand-logo">G&B</div>
+                <div className="brand-mark">G&B</div>
                 <div>
-                  <h2>Gorgeous & Beautiful</h2>
-                  <span>BEAUTY • CARE • CONFIDENCE</span>
+                  <h2>Gorgeous&Beautiful</h2>
+                  <p>We believe that you are Gorgeous</p>
                 </div>
               </div>
 
               <div className="receipt-title">
                 <h3>ORDER RECEIPT</h3>
-                <span className={`status ${statusClass(selectedOrder.status)}`}>
-                  {selectedOrder.status}
-                </span>
+                <span>{selectedOrder.id}</span>
               </div>
 
-              <div className="receipt-meta">
+              <div className="receipt-details-grid">
                 <div>
-                  <span>Order Number</span>
-                  <strong>#{selectedOrder.id}</strong>
+                  <span>Customer</span>
+                  <strong>{selectedOrder.customer}</strong>
                 </div>
+
                 <div>
                   <span>Order Date</span>
                   <strong>{selectedOrder.date}</strong>
                 </div>
-                <div>
-                  <span>Payment Method</span>
-                  <strong>{selectedOrder.payment}</strong>
-                </div>
-              </div>
 
-              <div className="receipt-customer-section">
                 <div>
-                  <h4><Users size={16} /> CUSTOMER DETAILS</h4>
-                  <strong>{selectedOrder.customer}</strong>
-                  <p><Phone size={14} /> {selectedOrder.phone}</p>
+                  <span>
+                    <Phone size={14} /> Phone
+                  </span>
+                  <strong>{selectedOrder.phone}</strong>
                 </div>
+
                 <div>
-                  <h4><MapPin size={16} /> DELIVERY ADDRESS</h4>
-                  <p>{selectedOrder.address}</p>
-                  <span>{selectedOrder.area}</span>
+                  <span>
+                    <MapPin size={14} /> Delivery Address
+                  </span>
+                  <strong>{selectedOrder.address}</strong>
                 </div>
               </div>
 
               <div className="receipt-items">
-                <h4>ORDERED PRODUCTS</h4>
                 <table>
                   <thead>
                     <tr>
                       <th>Product</th>
                       <th>Qty</th>
-                      <th>Unit Price</th>
+                      <th>Price</th>
                       <th>Total</th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {selectedOrder.items.map((item, index) => (
                       <tr key={`${item.name}-${index}`}>
@@ -711,13 +930,27 @@ function App() {
                   <span>Subtotal</span>
                   <strong>{money(selectedOrder.subtotal)}</strong>
                 </div>
+
                 <div>
-                  <span>Delivery Charge ({selectedOrder.area})</span>
+                  <span>Delivery Charge</span>
                   <strong>{money(selectedOrder.delivery)}</strong>
                 </div>
+
                 <div className="receipt-grand-total">
-                  <span>Total Payable</span>
+                  <span>Total</span>
                   <strong>{money(selectedOrder.total)}</strong>
+                </div>
+              </div>
+
+              <div className="receipt-bottom-details">
+                <div>
+                  <span>Payment Method</span>
+                  <strong>{selectedOrder.payment}</strong>
+                </div>
+
+                <div>
+                  <span>Order Status</span>
+                  <strong>{selectedOrder.status}</strong>
                 </div>
               </div>
 
@@ -728,54 +961,40 @@ function App() {
                 </div>
               )}
 
-              <div className="receipt-thanks">
-                Thank you for shopping with Gorgeous & Beautiful!
-              </div>
+              <p className="receipt-thank-you">
+                Thank you for shopping with Gorgeous&Beautiful!
+              </p>
             </div>
 
-            <div className="order-detail-actions no-print">
-              <button className="outline-button" onClick={printReceipt}>
-                <Printer size={17} /> Print Receipt
-              </button>
-
-              <div className="status-action-group">
-                {selectedOrder.status === "Pending" && (
-                  <button
-                    className="confirm-order-button"
-                    onClick={() => updateOrderStatus(selectedOrder.id, "Confirmed")}
-                  >
-                    <CheckCircle size={17} /> Confirm Order
-                  </button>
-                )}
-
-                {selectedOrder.status === "Confirmed" && (
-                  <button
-                    className="confirm-order-button"
-                    onClick={() => updateOrderStatus(selectedOrder.id, "Completed")}
-                  >
-                    <CheckCircle size={17} /> Mark Completed
-                  </button>
-                )}
-
-                {(selectedOrder.status === "Pending" ||
-                  selectedOrder.status === "Confirmed") && (
-                  <button
-                    className="cancel-order-button"
-                    onClick={() => updateOrderStatus(selectedOrder.id, "Cancelled")}
-                  >
-                    <Ban size={17} /> Cancel Order
-                  </button>
-                )}
-
-                {selectedOrder.status === "Completed" && (
-                  <button
-                    className="confirm-order-button"
-                    onClick={() => updateOrderStatus(selectedOrder.id, "Delivered")}
-                  >
-                    <Truck size={17} /> Mark Delivered
-                  </button>
-                )}
+            <div className="receipt-actions no-print">
+              <div className="receipt-status-control">
+                <label htmlFor="order-status">Change Order Status</label>
+                <select
+                  id="order-status"
+                  className="admin-status-select"
+                  value={selectedOrder.status}
+                  onChange={(event) =>
+                    updateOrderStatus(
+                      selectedOrder.id,
+                      event.target.value as OrderStatus
+                    )
+                  }
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
               </div>
+
+              <button
+                className="primary-button"
+                onClick={printReceipt}
+              >
+                <Printer size={17} />
+                Print Receipt
+              </button>
             </div>
           </div>
         </div>

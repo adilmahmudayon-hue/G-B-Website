@@ -2510,3 +2510,220 @@ img {
   align-items: center;
   justify-content: center;
 }
+
+
+/* =====================================
+   PRODUCT DETAILS - IMAGE GALLERY
+===================================== */
+
+.modal-product-gallery {
+  width: 100%;
+  min-width: 0;
+}
+
+.modal-product-image {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f8f3fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gallery-main-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  animation: galleryImageFade 0.45s ease;
+}
+
+@keyframes galleryImageFade {
+  from {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.gallery-image-placeholder {
+  color: #8b789b;
+  font-size: 14px;
+  text-align: center;
+  padding: 20px;
+}
+
+.gallery-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #7041a8;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(50, 30, 70, 0.12);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.gallery-arrow:hover {
+  background: #7041a8;
+  color: #fff;
+}
+
+.gallery-prev {
+  left: 12px;
+}
+
+.gallery-next {
+  right: 12px;
+}
+
+.gallery-counter {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: rgba(40, 25, 50, 0.65);
+  color: #fff;
+  font-size: 12px;
+}
+
+.gallery-thumbnails {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  overflow-x: auto;
+  padding: 3px 2px 8px;
+}
+
+.gallery-thumbnail {
+  flex: 0 0 72px;
+  width: 72px;
+  height: 72px;
+  padding: 3px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #f8f3fa;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.gallery-thumbnail:hover {
+  transform: translateY(-2px);
+}
+
+.gallery-thumbnail.active {
+  border-color: #8052bd;
+}
+
+.gallery-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+  .modal-product-image {
+    height: 300px;
+  }
+
+  .gallery-thumbnail {
+    flex-basis: 62px;
+    width: 62px;
+    height: 62px;
+  }
+}
+
+
+/* FACEBOOK CONTACT CARD */
+.facebook-contact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.facebook-contact-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  width: 100%;
+}
+
+.facebook-contact-link h3 {
+  margin: 10px 0 5px;
+}
+
+.facebook-contact-link p {
+  margin: 0 0 8px;
+}
+
+.facebook-qr-frame {
+  width: 115px;
+  height: 115px;
+  padding: 7px;
+}
+
+.facebook-qr-frame .qr-placeholder {
+  width: 100%;
+  height: 100%;
+}
+
+.facebook-qr-caption {
+  font-size: 12px;
+  color: #806b8d;
+}
+
+/* WEBSITE DEVELOPER CREDIT */
+.developer-credit {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 22px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+}
+
+.developer-credit p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.developer-credit h3 {
+  margin: 3px 0;
+  font-size: 18px;
+}
+
+.developer-credit a {
+  color: inherit;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.developer-credit a:hover {
+  text-decoration: underline;
+}
