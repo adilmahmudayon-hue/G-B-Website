@@ -1,4 +1,4 @@
-
+import AdminAuth from "./AdminAuth";
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -10,7 +10,9 @@ import { testSupabaseConnection } from './lib/testSupabase'
 void testSupabaseConnection();
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+ <StrictMode>
+  <AdminAuth>
     <App />
-  </StrictMode>,
+  </AdminAuth>
+</StrictMode>
 )

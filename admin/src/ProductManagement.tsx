@@ -11,6 +11,8 @@ import {
   
 } from "lucide-react";
 
+import { supabase } from "./lib/supabase";
+
 type Category = "Skincare" | "Cosmetics";
 
 type Product = {
@@ -58,17 +60,7 @@ const emptyForm = {
   active: true,
 };
 
-function loadProducts(): Product[] {
-  try {
-    const saved = localStorage.getItem(PRODUCT_KEY);
-    if (!saved) return [];
 
-    const parsed = JSON.parse(saved);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
 
 function loadSegments(): Record<Category, string[]> {
   try {
@@ -100,7 +92,8 @@ function loadSegments(): Record<Category, string[]> {
 export default function ProductManagement({
   onProductCountChange,
 }: Props) {
-  const [products, setProducts] = useState<Product[]>(loadProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+const [loadingProducts, setLoadingProducts] = useState(true);
   const [segments, setSegments] =
     useState<Record<Category, string[]>>(loadSegments);
 
@@ -131,12 +124,45 @@ export default function ProductManagement({
 
   // Save custom product segments.
   useEffect(() => {
-    try {
-      localStorage.setItem(SEGMENT_KEY, JSON.stringify(segments));
-    } catch {
-      console.error("Could not save product segments.");
+  async function fetchProducts() {
+    setLoadingProducts(true);
+
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Could not load products:", error.message);
+      alert("Could not load products from Supabase.");
+      setLoadingProducts(false);
+      return;
     }
-  }, [segments]);
+
+    const loadedProducts: Product[] = (data || []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category as Category,
+      segment: item.segment,
+      price: Number(item.price),
+      oldPrice:
+        item.old_price == null
+          ? undefined
+          : Number(item.old_price),
+      stock: Number(item.stock),
+      image: item.image || item.images?.[0] || "",
+      images: item.images || [],
+      description: item.description || "",
+      active: item.is_active,
+    }));
+
+    setProducts(loadedProducts);
+    onProductCountChange?.(loadedProducts.length);
+    setLoadingProducts(false);
+  }
+
+  void fetchProducts();
+}, [onProductCountChange]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {
@@ -216,7 +242,8 @@ export default function ProductManagement({
     }));
   }
 
-  function uploadImage(file?: File) {
+
+async function uploadImage(file?: File) {
   if (!file) return;
 
   if (!file.type.startsWith("image/")) {
@@ -234,35 +261,44 @@ export default function ProductManagement({
     return;
   }
 
-  const reader = new FileReader();
+  setImageError("Uploading image...");
 
-  reader.onload = () => {
-    if (typeof reader.result === "string") {
-      setForm((previous) => {
-        const updatedImages = [
-          ...previous.images,
-          reader.result as string,
-        ];
+  const fileExtension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const filePath = `products/${crypto.randomUUID()}.${fileExtension}`;
 
-        return {
-          ...previous,
-          images: updatedImages,
-          image: updatedImages[0],
-        };
-      });
+  const { error: uploadError } = await supabase.storage
+    .from("product-images")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type,
+    });
 
-      setImageError("");
-    } else {
-      setImageError("Could not read this image. Please try again.");
-    }
-  };
+  if (uploadError) {
+    console.error("Image upload failed:", uploadError.message);
+    setImageError("Image upload failed: " + uploadError.message);
+    return;
+  }
 
-  reader.onerror = () => {
-    setImageError("Image upload failed. Please try another image.");
-  };
+  const { data } = supabase.storage
+    .from("product-images")
+    .getPublicUrl(filePath);
 
-  reader.readAsDataURL(file);
+  const imageUrl = data.publicUrl;
+
+  setForm((previous) => {
+    const updatedImages = [...previous.images, imageUrl];
+
+    return {
+      ...previous,
+      images: updatedImages,
+      image: updatedImages[0],
+    };
+  });
+
+  setImageError("");
 }
+
  
 
   function addSegment() {
@@ -296,77 +332,142 @@ export default function ProductManagement({
     setMessage("Segment added successfully.");
   }
 
-  function saveProduct(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  
+async function saveProduct(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
 
-    const price = Number(form.price);
-    const stock = Number(form.stock);
-    const oldPrice =
-      form.oldPrice.trim() === ""
-        ? undefined
-        : Number(form.oldPrice);
+  const price = Number(form.price);
+  const stock = Number(form.stock);
+  const oldPrice =
+    form.oldPrice.trim() === ""
+      ? null
+      : Number(form.oldPrice);
 
-    if (!form.name.trim() || !form.segment) {
-      alert("Please complete the product name and segment.");
-      return;
-    }
+  if (!form.name.trim() || !form.segment) {
+    alert("Please complete the product name and segment.");
+    return;
+  }
 
-    if (
-      !Number.isFinite(price) ||
-      price < 0 ||
-      !Number.isFinite(stock) ||
-      stock < 0 ||
-      (oldPrice !== undefined &&
-        (!Number.isFinite(oldPrice) || oldPrice < 0))
-    ) {
-      alert("Please enter valid product prices and stock quantities.");
-      return;
-    }
+  if (
+    !Number.isFinite(price) ||
+    price < 0 ||
+    !Number.isFinite(stock) ||
+    stock < 0 ||
+    (oldPrice !== null &&
+      (!Number.isFinite(oldPrice) || oldPrice < 0))
+  ) {
+    alert("Please enter valid product prices and stock quantities.");
+    return;
+  }
 
-    const product: Product = {
-      id: editingId || `gb-${Date.now()}`,
-      name: form.name.trim(),
-      category: form.category,
-      segment: form.segment,
-      price,
-      oldPrice,
-      stock,
-      image: form.images[0] || "",
-images: form.images,
-      description: form.description.trim(),
-      active: form.active,
-    };
+  const productData = {
+    name: form.name.trim(),
+    category: form.category,
+    segment: form.segment,
+    price,
+    old_price: oldPrice,
+    stock,
+    image: form.images[0] || "",
+    images: form.images,
+    description: form.description.trim(),
+    is_active: form.active,
+  };
 
-    if (editingId) {
-      setProducts((previous) =>
-        previous.map((item) =>
-          item.id === editingId ? product : item
+  const { data, error } = editingId
+    ? await supabase
+        .from("products")
+        .update(productData)
+        .eq("id", editingId)
+        .select()
+        .single()
+    : await supabase
+        .from("products")
+        .insert(productData)
+        .select()
+        .single();
+
+  if (error) {
+    console.error("Product save failed:", error);
+    alert("Could not save product: " + error.message);
+    return;
+  }
+
+  const savedProduct: Product = {
+    id: data.id,
+    name: data.name,
+    category: data.category as Category,
+    segment: data.segment,
+    price: Number(data.price),
+    oldPrice:
+      data.old_price == null ? undefined : Number(data.old_price),
+    stock: Number(data.stock),
+    image: data.image || "",
+    images: data.images || [],
+    description: data.description || "",
+    active: data.is_active,
+  };
+
+  setProducts((previous) =>
+    editingId
+      ? previous.map((item) =>
+          item.id === editingId ? savedProduct : item
         )
-      );
-    } else {
-      setProducts((previous) => [product, ...previous]);
-    }
+      : [savedProduct, ...previous]
+  );
 
-    closeForm();
+  closeForm();
+}
+
+
+async function deleteProduct(id: string) {
+  if (!window.confirm("Delete this product permanently?")) return;
+
+  const { error } = await supabase
+    .from("products")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    console.error("Product deletion failed:", error.message);
+    alert("Could not delete product: " + error.message);
+    return;
   }
 
-  function deleteProduct(id: string) {
-    if (!window.confirm("Delete this product permanently?")) return;
+  setProducts((previous) =>
+    previous.filter((item) => item.id !== id)
+  );
+}
 
-    setProducts((previous) =>
-      previous.filter((item) => item.id !== id)
-    );
+
+
+
+async function toggleActive(id: string) {
+  const product = products.find((item) => item.id === id);
+
+  if (!product) return;
+
+  const newStatus = !product.active;
+
+  const { error } = await supabase
+    .from("products")
+    .update({ is_active: newStatus })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Product status update failed:", error.message);
+    alert("Could not update product status: " + error.message);
+    return;
   }
 
-  function toggleActive(id: string) {
-    setProducts((previous) =>
-      previous.map((item) =>
-        item.id === id
-          ? { ...item, active: !item.active }
-          : item
-      )
-    );
-  }
+  setProducts((previous) =>
+    previous.map((item) =>
+      item.id === id
+        ? { ...item, active: newStatus }
+        : item
+    )
+  );
+}
+
 
   const allSegments =
     categoryFilter === "All"
@@ -475,6 +576,7 @@ images: form.images,
           </select>
         </div>
 
+{loadingProducts && <p>Loading products from Supabase...</p>}
         <div className="pm-table-wrap">
           <table className="pm-table">
             <thead>

@@ -1,5 +1,6 @@
 import ProductManagement from "./ProductManagement";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -40,6 +41,7 @@ type OrderItem = {
 };
 
 type Order = {
+  dbId: string;
   id: string;
   customer: string;
   phone: string;
@@ -55,92 +57,54 @@ type Order = {
   notes: string;
 };
 
-const initialOrders: Order[] = [
-  {
-    id: "GB-1025",
-    customer: "Nusrat Jahan",
-    phone: "01700000001",
-    address: "Dhanmondi, Dhaka",
-    area: "Dhaka",
-    items: [
-      { name: "Beauty Cream", quantity: 2, price: 450 },
-      { name: "Face Wash", quantity: 1, price: 320 },
-    ],
-    subtotal: 1220,
-    delivery: 70,
-    total: 1290,
-    status: "Pending",
-    payment: "Cash on Delivery",
-    date: "2026-11-26",
-    notes: "Please call before delivery.",
-  },
-  {
-    id: "GB-1024",
-    customer: "Sadia Akter",
-    phone: "01700000002",
-    address: "Uttara, Dhaka",
-    area: "Dhaka",
-    items: [{ name: "Lipstick", quantity: 2, price: 550 }],
-    subtotal: 1100,
-    delivery: 70,
-    total: 1170,
-    status: "Confirmed",
-    payment: "Cash on Delivery",
-    date: "2026-11-26",
-    notes: "",
-  },
-  {
-    id: "GB-1023",
-    customer: "Mim Rahman",
-    phone: "01700000003",
-    address: "Chattogram, Bangladesh",
-    area: "Outside Dhaka",
-    items: [{ name: "Skin Care Set", quantity: 1, price: 1850 }],
-    subtotal: 1850,
-    delivery: 150,
-    total: 2000,
-    status: "Completed",
-    payment: "Cash on Delivery",
-    date: "2026-11-25",
-    notes: "",
-  },
-  {
-    id: "GB-1022",
-    customer: "Farzana Islam",
-    phone: "01700000004",
-    address: "Mirpur, Dhaka",
-    area: "Dhaka",
-    items: [{ name: "Body Lotion", quantity: 3, price: 400 }],
-    subtotal: 1200,
-    delivery: 70,
-    total: 1270,
-    status: "Delivered",
-    payment: "Cash on Delivery",
-    date: "2026-11-24",
-    notes: "Leave with security if unavailable.",
-  },
-  {
-    id: "GB-1021",
-    customer: "Tanjila Ahmed",
-    phone: "01700000005",
-    address: "Rajshahi, Bangladesh",
-    area: "Outside Dhaka",
-    items: [{ name: "Beauty Cream", quantity: 1, price: 450 }],
-    subtotal: 450,
-    delivery: 150,
-    total: 600,
-    status: "Cancelled",
-    payment: "Cash on Delivery",
-    date: "2026-11-23",
-    notes: "Customer cancelled.",
-  },
-];
+
 
 const money = (amount: number) =>
   `৳${amount.toLocaleString("en-BD")}`;
 
 function App() {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [orders, setOrders] = useState<Order[]>([]);
+  useEffect(() => {
+  const loadOrders = async () => {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("*, order_items(*)")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Failed to load orders:", error.message);
+      return;
+    }
+
+    const loadedOrders: Order[] = (data ?? []).map((row: any) => ({
+      dbId: row.id,
+      id: row.order_number || row.id,
+      customer: row.customer_name || "",
+      phone: row.phone || "",
+      address: row.address || "",
+      area: row.area === "Dhaka" ? "Dhaka" : "Outside Dhaka",
+      items: (row.order_items ?? []).map((item: any) => ({
+        name: item.product_name || "",
+        quantity: Number(item.quantity || 0),
+        price: Number(item.unit_price || 0),
+      })),
+      subtotal: Number(row.subtotal || 0),
+      delivery: Number(row.delivery_charge || 0),
+      total: Number(row.total || 0),
+      status: (
+        String(row.order_status || "pending").charAt(0).toUpperCase() +
+        String(row.order_status || "pending").slice(1)
+      ) as OrderStatus,
+      payment: row.payment_method || "",
+      date: row.created_at || "",
+      notes: row.customer_note || "",
+    }));
+
+    setOrders(loadedOrders);
+  };
+
+  void loadOrders();
+}, []);
   const [activePage, setActivePage] = useState("Dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [orderSearch, setOrderSearch] = useState("");
@@ -196,19 +160,36 @@ function App() {
     });
   }, [orders, orderSearch, orderFilter]);
 
-  function updateOrderStatus(orderId: string, status: OrderStatus) {
-    setOrders((currentOrders) =>
-      currentOrders.map((order) =>
-        order.id === orderId ? { ...order, status } : order
-      )
-    );
+async function updateOrderStatus(
+  orderId: string,
+  status: OrderStatus
+) {
+  const order = orders.find((item) => item.id === orderId);
 
-    setSelectedOrder((currentOrder) =>
-      currentOrder?.id === orderId
-        ? { ...currentOrder, status }
-        : currentOrder
-    );
-  }
+  if (!order) return;
+
+  const { error } = await supabase
+    .from("orders")
+    .update({ order_status: status.toLowerCase() })
+    .eq("id", order.dbId);
+
+ if (error) {
+  console.error("Failed to update order:", error.message);
+  return;
+}
+
+  setOrders((currentOrders) =>
+    currentOrders.map((item) =>
+      item.id === orderId ? { ...item, status } : item
+    )
+  );
+
+  setSelectedOrder((currentOrder) =>
+    currentOrder?.id === orderId
+      ? { ...currentOrder, status }
+      : currentOrder
+  );
+}
 
   function saveDeliverySettings() {
     setDeliverySaved(true);

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Search,
   ShoppingBag,
@@ -20,7 +20,8 @@ import {
   Printer,
 } from "lucide-react";
 
-import { categories, products, type Product } from "./data/products";
+import { categories, type Product } from "./data/products";
+import { supabase } from "./lib/supabase";
 import "./App.css";
 
 type CartItem = {
@@ -63,9 +64,50 @@ function App() {
   const [activeSegment, setActiveSegment] = useState("all");
   const [search, setSearch] = useState("");
   const [heroIndex, setHeroIndex] = useState(0);
+  const [products, setProducts] = useState<Product[]>([]);
+const [loadingProducts, setLoadingProducts] = useState(true);
+const [productLoadError, setProductLoadError] = useState("");
+useEffect(() => {
+  async function fetchProducts() {
+    setLoadingProducts(true);
 
-const heroProducts = products.filter(
-  (product) => product.image
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Could not load storefront products:", error.message);
+      setProductLoadError("Products could not be loaded. Please try again.");
+      setLoadingProducts(false);
+      return;
+    }
+
+    const loadedProducts: Product[] = (data || []).map((item) => ({
+      id: item.id,
+      name: item.name,
+      category: item.category,
+      segment: item.segment,
+      price: Number(item.price),
+      oldPrice:
+        item.old_price == null ? undefined : Number(item.old_price),
+      image: item.image || item.images?.[0] || "",
+      images: item.images || [],
+      description: item.description || "",
+    }));
+
+    setProducts(loadedProducts);
+    setProductLoadError("");
+    setLoadingProducts(false);
+  }
+
+  void fetchProducts();
+}, []);
+
+const heroProducts = useMemo(
+  () => products.slice(0, 4),
+  [products]
 );
 
 useEffect(() => {
@@ -89,6 +131,46 @@ useEffect(() => {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [orderReceipt, setOrderReceipt] = useState<PlacedOrder | null>(null);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [trackingNumber, setTrackingNumber] = useState("");
+const [trackingPhone, setTrackingPhone] = useState("");
+const [trackingResult, setTrackingResult] = useState<any>(null);
+const [trackingError, setTrackingError] = useState("");
+const [trackingLoading, setTrackingLoading] = useState(false);
+
+async function trackOrder() {
+  setTrackingError("");
+  setTrackingResult(null);
+
+  if (!trackingNumber.trim() || !trackingPhone.trim()) {
+    setTrackingError("Please enter your order number and phone number.");
+    return;
+  }
+
+  setTrackingLoading(true);
+
+  const { data, error } = await supabase.rpc("track_storefront_order", {
+    p_order_number: trackingNumber.trim(),
+    p_phone: trackingPhone.trim(),
+  });
+
+  setTrackingLoading(false);
+
+  if (error) {
+    console.error("Order tracking error:", error.message);
+    setTrackingError("Could not track your order. Please try again.");
+    return;
+  }
+
+  if (!data || !data.order) {
+    setTrackingError(
+      "No matching order found. Check your order number and phone number."
+    );
+    return;
+  }
+
+  setTrackingResult(data);
+}
 
   const [customer, setCustomer] =
     useState<CustomerDetails>(initialCustomer);
@@ -231,46 +313,79 @@ useEffect(() => {
     }));
   };
 
-  const placeOrder = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
 
-    if (cartItems.length === 0) {
-      alert("Your shopping bag is empty.");
+  if (isSubmittingOrder) return;
+
+  if (cartItems.length === 0) {
+    alert("Your shopping bag is empty.");
+    return;
+  }
+
+  const cleanPhone = customer.phone.replace(/[\s-]/g, "");
+  const phonePattern = /^(\+8801|8801|01)[3-9]\d{8}$/;
+
+  if (!phonePattern.test(cleanPhone)) {
+    alert("Please enter a valid Bangladeshi mobile number.");
+    return;
+  }
+
+  if (!customer.name.trim() || !customer.address.trim()) {
+    alert("Please enter your name and delivery address.");
+    return;
+  }
+
+  setIsSubmittingOrder(true);
+
+  try {
+    const { data, error } = await supabase.rpc(
+      "place_storefront_order",
+      {
+        p_customer_name: customer.name.trim(),
+        p_phone: cleanPhone,
+        p_address: customer.address.trim(),
+        p_area:
+          customer.area === "dhaka"
+            ? "Inside Dhaka"
+            : "Outside Dhaka",
+        p_customer_note: customer.notes.trim(),
+        p_items: cartItems.map((item) => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+        })),
+      }
+    );
+
+    if (error) {
+      console.error("Checkout error:", error);
+      alert(error.message || "Could not place your order. Please try again.");
       return;
     }
 
-    const cleanPhone = customer.phone.replace(/[\s-]/g, "");
-    const phonePattern = /^(\+8801|8801|01)[3-9]\d{8}$/;
+    const savedOrder = Array.isArray(data) ? data[0] : data;
 
-    if (!phonePattern.test(cleanPhone)) {
-      alert("Please enter a valid Bangladeshi mobile number.");
+    if (!savedOrder) {
+      alert("Order was not returned. Please try again.");
       return;
     }
 
     const order: PlacedOrder = {
-      orderId: `GB-${Date.now().toString().slice(-8)}`,
-      customer: { ...customer, phone: cleanPhone },
+      orderId: savedOrder.order_number,
+      customer: {
+        ...customer,
+        name: customer.name.trim(),
+        phone: cleanPhone,
+        address: customer.address.trim(),
+        notes: customer.notes.trim(),
+      },
       items: [...cartItems],
-      subtotal: cartSubtotal,
-      delivery: deliveryFee,
-      total: finalTotal,
+      subtotal: Number(savedOrder.subtotal),
+      delivery: Number(savedOrder.delivery_charge),
+      total: Number(savedOrder.total),
       createdAt: new Date().toLocaleString("en-BD"),
       paymentMethod: "Cash on Delivery",
     };
-
-    try {
-      const previousOrders = JSON.parse(
-        localStorage.getItem("gb-orders") || "[]"
-      );
-
-      localStorage.setItem(
-        "gb-orders",
-        JSON.stringify([order, ...previousOrders])
-      );
-    } catch {
-      alert("Could not save the order in this browser. Please try again.");
-      return;
-    }
 
     setOrderReceipt(order);
     setCheckoutOpen(false);
@@ -278,7 +393,13 @@ useEffect(() => {
     saveCart([]);
     setCustomer(initialCustomer);
     setSelectedProduct(null);
-  };
+  } catch (error) {
+    console.error("Unexpected checkout error:", error);
+    alert("Something went wrong while placing your order.");
+  } finally {
+    setIsSubmittingOrder(false);
+  }
+};
 
   const openCheckout = () => {
     if (cartItems.length === 0) return;
@@ -689,6 +810,14 @@ onKeyDown={(event) => {
             </div>
           )}
 
+          {loadingProducts && (
+  <p className="empty-products">Loading products...</p>
+)}
+
+{productLoadError && (
+  <p className="empty-products">{productLoadError}</p>
+)}
+
           <div className="product-grid">
             {visibleProducts.map((product) => (
               <article
@@ -783,6 +912,137 @@ onKeyDown={(event) => {
             </div>
           )}
         </section>
+
+
+      
+        {/* ORDER TRACKING */}
+        <section className="order-tracking-section" id="track-order">
+          <div className="order-tracking-container">
+            <div className="order-tracking-heading">
+              <span className="eyebrow">G&B ORDER CARE</span>
+              <h2>Track Your Order</h2>
+              
+              <span>
+                Enter your order number and phone number to check your
+                latest order status.
+              </span>
+            </div>
+
+            <form
+              className="order-tracking-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void trackOrder();
+              }}
+            >
+              <label>
+                Order Number / অর্ডার নম্বর
+                <input
+                  type="text"
+                  placeholder="Example: GB-1001"
+                  value={trackingNumber}
+                  onChange={(event) =>
+                    setTrackingNumber(event.target.value)
+                  }
+                  required
+                />
+              </label>
+
+              <label>
+                Phone Number / ফোন নম্বর
+                <input
+                  type="tel"
+                  placeholder="01XXXXXXXXX"
+                  value={trackingPhone}
+                  onChange={(event) =>
+                    setTrackingPhone(event.target.value)
+                  }
+                  required
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="order-tracking-button"
+                disabled={trackingLoading}
+              >
+                {trackingLoading
+                  ? "Checking Order..."
+                  : "Track Order / খুঁজুন"}
+                <Search size={18} />
+              </button>
+            </form>
+
+            {trackingError && (
+              <div className="order-tracking-error">
+                {trackingError}
+              </div>
+            )}
+
+            {trackingResult && (
+              <div className="order-tracking-result">
+                <div className="tracking-result-header">
+                  <div>
+                    <span>Order Number</span>
+                    <h3>{trackingResult.order.order_number}</h3>
+                  </div>
+
+                  <span className="tracking-status">
+                    {String(
+                      trackingResult.order.order_status || "pending"
+                    )
+                      .replace(/_/g, " ")
+                      .replace(/\b\w/g, (letter: string) =>
+                        letter.toUpperCase()
+                      )}
+                  </span>
+                </div>
+
+                <div className="tracking-result-details">
+                  <p>
+                    <strong>Customer:</strong>{" "}
+                    {trackingResult.order.customer_name}
+                  </p>
+
+                  <p>
+                    <strong>Total:</strong>{" "}
+                    {money(Number(trackingResult.order.total || 0))}
+                  </p>
+
+                  <p>
+                    <strong>Payment:</strong>{" "}
+                    {trackingResult.order.payment_status || "Pending"}
+                  </p>
+                </div>
+
+                <div className="tracking-result-items">
+                  <h4>Order Items</h4>
+
+                  {(trackingResult.items || []).map(
+                    (item: any, index: number) => (
+                      <div
+                        className="tracking-item-row"
+                        key={`${item.product_name}-${index}`}
+                      >
+                        <span>
+                          {item.product_name} × {item.quantity}
+                        </span>
+
+                        <strong>
+                          {money(
+                            Number(item.unit_price || 0) *
+                              Number(item.quantity || 0)
+                          )}
+                        </strong>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
 
         {/* OUR STORY */}
         <section className="story-section" id="our-story">
@@ -1170,10 +1430,16 @@ onKeyDown={(event) => {
                   </p>
                 )}
 
-                <button type="submit" className="place-order-btn">
-                  Place Order — {money(finalTotal)}
-                  <ArrowRight size={17} />
-                </button>
+                <button
+  type="submit"
+  className="place-order-btn"
+  disabled={isSubmittingOrder}
+>
+  {isSubmittingOrder
+    ? "Placing Order..."
+    : `Place Order — ${money(finalTotal)}`}
+  <ArrowRight size={17} />
+</button>
 
                 <p className="checkout-privacy-note">
                   Please check your phone number and address before placing
