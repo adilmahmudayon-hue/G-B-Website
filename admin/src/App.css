@@ -2335,3 +2335,215 @@ svg {
   color: #81768d;
   line-height: 1.6;
 }
+/* =====================================
+   ORIGINAL G&B LOGO
+===================================== */
+
+.gb-logo {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: block;
+  object-fit: contain;
+}
+
+.receipt-logo {
+  width: 58px;
+  height: 58px;
+  flex-basis: 58px;
+}
+
+
+/* =====================================
+   CLICKABLE ADMIN PROFILE
+===================================== */
+
+.sidebar-profile-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+
+.sidebar-profile-button:hover {
+  background: #faf7fd;
+}
+
+.topbar-user-button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 7px;
+  transition: background 0.2s ease;
+}
+
+.topbar-user-button:hover {
+  background: #faf7fd;
+}
+
+
+/* =====================================
+   STORE SETTINGS PAGE
+===================================== */
+
+.store-settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.settings-form-panel {
+  padding: 25px;
+}
+
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 25px;
+}
+
+.settings-section-icon {
+  width: 45px;
+  height: 45px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--purple);
+  background: var(--purple-light);
+}
+
+.settings-section-heading h2 {
+  margin: 0;
+  color: #392545;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.settings-section-heading p {
+  margin: 5px 0 0;
+  color: #93899b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settings-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.settings-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-field label {
+  color: #51435c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.settings-field input {
+  width: 100%;
+  min-height: 43px;
+  padding: 0 13px;
+  border: 1px solid #e8e0ee;
+  border-radius: 9px;
+  outline: none;
+  background: white;
+  color: #34203f;
+  font: inherit;
+  font-size: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.settings-field input:focus {
+  border-color: #a98bd6;
+  box-shadow: 0 0 0 3px rgba(121, 80, 184, 0.08);
+}
+
+.settings-field input:read-only {
+  background: #f8f6fa;
+  color: #817588;
+  cursor: not-allowed;
+}
+
+.settings-field small {
+  color: #93899b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.settings-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.settings-inline-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #16804a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.settings-inline-error {
+  color: #c34355;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-note {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f8f6fa;
+  color: #817588;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+
+/* =====================================
+   RESPONSIVE SETTINGS
+===================================== */
+
+@media (max-width: 650px) {
+  .settings-fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-form-panel {
+    padding: 18px;
+  }
+
+  .settings-section-heading {
+    align-items: flex-start;
+  }
+
+  .settings-form-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .settings-form-actions .primary-button {
+    width: 100%;
+  }
+}

@@ -2922,3 +2922,18 @@ img {
     padding: 20px;
   }
 }
+
+/* ORIGINAL G&B LOGO */
+
+.brand-logo {
+  width: 58px;
+  height: 58px;
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.footer-brand .brand-logo {
+  width: 65px;
+  height: 65px;
+}

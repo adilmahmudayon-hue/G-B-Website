@@ -16,7 +16,6 @@ import {
   Clock,
   CheckCircle,
   Truck,
-  AlertTriangle,
   Eye,
   Printer,
   Phone,
@@ -25,6 +24,9 @@ import {
   Ban,
   Save,
   ArrowUpRight,
+  KeyRound,
+  UserRound,
+  Code2,
 } from "lucide-react";
 
 type OrderStatus =
@@ -61,6 +63,15 @@ type Order = {
 
 const money = (amount: number) =>
   `৳${amount.toLocaleString("en-BD")}`;
+
+const menuItems = [
+  { name: "Dashboard", icon: LayoutDashboard },
+  { name: "Orders", icon: ShoppingBag },
+  { name: "Products", icon: Package },
+  { name: "Customers", icon: Users },
+  { name: "Sales Reports", icon: ChartNoAxesCombined },
+  { name: "Store Settings", icon: Settings },
+];
 
 function App() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -110,6 +121,80 @@ function App() {
   const [orderSearch, setOrderSearch] = useState("");
   const [orderFilter, setOrderFilter] = useState("All");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  // ADMIN PROFILE
+const [adminEmail, setAdminEmail] = useState("");
+const [adminName, setAdminName] = useState("Administrator");
+
+// DEVELOPER CONTACT
+const [developerName, setDeveloperName] = useState("");
+const [developerPhone, setDeveloperPhone] = useState("");
+const [developerEmail, setDeveloperEmail] = useState("");
+const [developerWebsite, setDeveloperWebsite] = useState("");
+
+const [profileSaved, setProfileSaved] = useState(false);
+const [profileLoading, setProfileLoading] = useState(true);
+const [profileSaving, setProfileSaving] = useState(false);
+const [profileError, setProfileError] = useState("");
+
+// PASSWORD MANAGEMENT
+const [currentPassword, setCurrentPassword] = useState("");
+const [newPassword, setNewPassword] = useState("");
+const [confirmPassword, setConfirmPassword] = useState("");
+
+const [passwordMessage, setPasswordMessage] = useState("");
+const [passwordBusy, setPasswordBusy] = useState(false);
+
+// LOAD ADMIN PROFILE AND DEVELOPER SETTINGS FROM SUPABASE
+useEffect(() => {
+  const loadAdminSettings = async () => {
+    setProfileLoading(true);
+    setProfileError("");
+
+    const { data: authData, error: authError } =
+      await supabase.auth.getUser();
+
+    if (authError || !authData.user) {
+      console.error(
+        "Could not identify admin:",
+        authError?.message
+      );
+
+      setProfileError("Could not identify the signed-in admin.");
+      setProfileLoading(false);
+      return;
+    }
+
+    setAdminEmail(authData.user.email || "");
+
+    const { data, error } = await supabase
+      .from("admin_settings")
+      .select("*")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Failed to load admin settings:", error.message);
+      setProfileError(
+        "Could not load settings from the database: " + error.message
+      );
+      setProfileLoading(false);
+      return;
+    }
+
+    if (data) {
+      setAdminName(data.admin_display_name || "Administrator");
+      setDeveloperName(data.developer_name || "");
+      setDeveloperPhone(data.developer_phone || "");
+      setDeveloperEmail(data.developer_email || "");
+      setDeveloperWebsite(data.developer_website || "");
+    }
+
+    setProfileLoading(false);
+  };
+
+  void loadAdminSettings();
+}, []);
 
   const [dhakaDelivery, setDhakaDelivery] = useState(70);
   const [outsideDelivery, setOutsideDelivery] = useState(150);
@@ -191,10 +276,111 @@ async function updateOrderStatus(
   );
 }
 
-  function saveDeliverySettings() {
-    setDeliverySaved(true);
-    window.setTimeout(() => setDeliverySaved(false), 2500);
+ 
+
+async function saveAdminAndDeveloperInfo() {
+  setProfileSaving(true);
+  setProfileSaved(false);
+  setProfileError("");
+
+  const { data: authData, error: authError } =
+    await supabase.auth.getUser();
+
+  if (authError || !authData.user) {
+    setProfileError("Your admin session could not be verified.");
+    setProfileSaving(false);
+    return;
   }
+
+  const { error } = await supabase
+    .from("admin_settings")
+    .upsert(
+      {
+        user_id: authData.user.id,
+        admin_display_name: adminName.trim(),
+        developer_name: developerName.trim(),
+        developer_phone: developerPhone.trim(),
+        developer_email: developerEmail.trim(),
+        developer_website: developerWebsite.trim(),
+        updated_at: new Date().toISOString(),
+      },
+      {
+        onConflict: "user_id",
+      }
+    );
+
+  if (error) {
+    console.error("Failed to save admin settings:", error.message);
+    setProfileError("Could not save settings: " + error.message);
+    setProfileSaving(false);
+    return;
+  }
+
+  setProfileSaved(true);
+  setProfileSaving(false);
+
+  window.setTimeout(() => {
+    setProfileSaved(false);
+  }, 3000);
+}
+
+async function changeAdminPassword() {
+  setPasswordMessage("");
+
+  if (!adminEmail) {
+    setPasswordMessage(
+      "Could not identify the signed-in admin email."
+    );
+    return;
+  }
+
+  if (newPassword.length < 8) {
+    setPasswordMessage(
+      "Use a new password with at least 8 characters."
+    );
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    setPasswordMessage(
+      "The new password and confirmation do not match."
+    );
+    return;
+  }
+
+  setPasswordBusy(true);
+
+  const { error: signInError } =
+    await supabase.auth.signInWithPassword({
+      email: adminEmail,
+      password: currentPassword,
+    });
+
+  if (signInError) {
+    setPasswordMessage("Current password is incorrect.");
+    setPasswordBusy(false);
+    return;
+  }
+
+  const { error: updateError } =
+    await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+  if (updateError) {
+    setPasswordMessage(updateError.message);
+  } else {
+    setPasswordMessage(
+      "Admin password updated successfully."
+    );
+
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+  }
+
+  setPasswordBusy(false);
+}
 
   function openPage(page: string) {
     setActivePage(page);
@@ -205,14 +391,7 @@ async function updateOrderStatus(
     window.print();
   }
 
-  const menuItems = [
-    { name: "Dashboard", icon: LayoutDashboard },
-    { name: "Orders", icon: ShoppingBag },
-    { name: "Products", icon: Package },
-    { name: "Customers", icon: Users },
-    { name: "Sales Reports", icon: ChartNoAxesCombined },
-    { name: "Settings", icon: Settings },
-  ];
+
 
   return (
     <div className="admin-app">
@@ -224,20 +403,27 @@ async function updateOrderStatus(
       )}
 
       <aside className={`admin-sidebar ${sidebarOpen ? "open" : ""}`}>
-        <div className="sidebar-brand">
-          <div className="brand-mark">G&B</div>
-          <div>
-            <h2>Gorgeous&Beautiful</h2>
-            <span>Admin Panel</span>
-          </div>
-          <button
-            className="sidebar-close"
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Close menu"
-          >
-            <X size={20} />
-          </button>
-        </div>
+       
+       <div className="sidebar-brand">
+  <img
+    className="gb-logo"
+    src="/gb-logo.webp"
+    alt="Gorgeous & Beautiful logo"
+  />
+
+  <div>
+    <h2>Gorgeous&Beautiful</h2>
+    <span>Admin Panel</span>
+  </div>
+
+  <button
+    className="sidebar-close"
+    onClick={() => setSidebarOpen(false)}
+    aria-label="Close menu"
+  >
+    <X size={20} />
+  </button>
+</div>
 
         <div className="sidebar-label">MENU</div>
 
@@ -263,24 +449,24 @@ async function updateOrderStatus(
             );
           })}
         </nav>
+   
+   <div className="sidebar-bottom">
+  <button
+    className="sidebar-profile sidebar-profile-button"
+    onClick={() => openPage("Store Settings")}
+    type="button"
+  >
+    <div className="profile-avatar">
+      {adminName.trim().charAt(0).toUpperCase() || "A"}
+    </div>
 
-        <div className="sidebar-bottom">
-          <div className="sidebar-help">
-            <div className="help-icon">
-              <AlertTriangle size={20} />
-            </div>
-            <strong>Need assistance?</strong>
-            <p>Contact your website administrator.</p>
-          </div>
-
-          <div className="sidebar-profile">
-            <div className="profile-avatar">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <span>Store Manager</span>
-            </div>
-          </div>
-        </div>
+    <div>
+      <strong>{adminName || "Administrator"}</strong>
+      <span>Admin Profile · Settings</span>
+    </div>
+  </button>
+</div>
+    
       </aside>
 
       <main className="admin-main">
@@ -307,13 +493,21 @@ async function updateOrderStatus(
               {pendingCount > 0 && <span className="notification-dot" />}
             </button>
 
-            <div className="topbar-user">
-              <div className="profile-avatar">A</div>
-              <div className="topbar-user-info">
-                <strong>Admin</strong>
-                <span>Administrator</span>
-              </div>
-            </div>
+           <button
+  className="topbar-user topbar-user-button"
+  type="button"
+  onClick={() => openPage("Store Settings")}
+  aria-label="Open admin profile and store settings"
+>
+  <div className="profile-avatar">
+    {adminName.trim().charAt(0).toUpperCase() || "A"}
+  </div>
+
+  <div className="topbar-user-info">
+    <strong>{adminName || "Admin"}</strong>
+    <span>Admin Profile</span>
+  </div>
+</button>
           </div>
         </header>
 
@@ -452,12 +646,14 @@ async function updateOrderStatus(
                     </p>
 
                     <button
-                      className="primary-button"
-                      onClick={saveDeliverySettings}
-                    >
-                      <Save size={17} />
-                      Save Settings
-                    </button>
+  className="primary-button"
+  type="button"
+  onClick={() => void saveAdminAndDeveloperInfo()}
+  disabled={profileSaving || profileLoading}
+>
+  <Save size={17} />
+  {profileSaving ? "Saving..." : "Save Profile & Developer Details"}
+</button>
                   </div>
 
                   {deliverySaved && (
@@ -784,31 +980,285 @@ async function updateOrderStatus(
             </section>
           )}
 
-          {/* SETTINGS */}
-          {activePage === "Settings" && (
-            <section className="placeholder-page">
-              <div className="page-heading">
-                <div>
-                  <p className="eyebrow">STORE CONFIGURATION</p>
-                  <h1>Settings</h1>
-                  <p className="page-subtitle">
-                    Configure basic store settings.
-                  </p>
-                </div>
-              </div>
+         {/* STORE SETTINGS */}
+{activePage === "Store Settings" && (
+  <section className="placeholder-page store-settings-page">
 
-              <div className="admin-panel placeholder-panel">
-                <div className="placeholder-icon">
-                  <Settings size={30} />
-                </div>
-                <h2>Store Settings</h2>
-                <p>
-                  Store information, payment settings, and other
-                  configurations will be added here.
-                </p>
-              </div>
-            </section>
-          )}
+    <div className="page-heading">
+      <div>
+        <p className="eyebrow">ADMIN & DEVELOPER</p>
+        <h1>Store Settings</h1>
+        <p className="page-subtitle">
+          Manage admin account details and developer contact information.
+        </p>
+      </div>
+    </div>
+
+    {/* ADMIN PROFILE */}
+    <section className="admin-panel settings-form-panel">
+
+      <div className="settings-section-heading">
+        <div className="settings-section-icon">
+          <UserRound size={21} />
+        </div>
+
+        <div>
+          <h2>Admin Profile</h2>
+          <p>Basic information for the signed-in administrator.</p>
+        </div>
+      </div>
+
+      <div className="settings-fields-grid">
+
+        <div className="settings-field">
+          <label htmlFor="admin-display-name">
+            Admin display name
+          </label>
+
+          <input
+            id="admin-display-name"
+            value={adminName}
+            onChange={(event) =>
+              setAdminName(event.target.value)
+            }
+            placeholder="Administrator"
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="admin-account-email">
+            Admin account email
+          </label>
+
+          <input
+            id="admin-account-email"
+            value={adminEmail}
+            readOnly
+            type="email"
+          />
+
+          <small>
+            This email is managed by Supabase Authentication.
+          </small>
+        </div>
+
+      </div>
+
+      <div className="settings-form-actions">
+        <button
+          className="primary-button"
+          type="button"
+          onClick={saveAdminAndDeveloperInfo}
+        >
+          <Save size={17} />
+          Save Profile & Developer Details
+        </button>
+
+   {profileLoading && (
+  <span>Loading settings from database...</span>
+)}
+
+{profileSaved && (
+  <span className="settings-inline-success">
+    <CheckCircle size={16} />
+    Saved successfully to database
+  </span>
+)}
+
+{profileError && (
+  <span className="settings-inline-error">
+    {profileError}
+  </span>
+)}
+      </div>
+
+    </section>
+
+    {/* PASSWORD MANAGEMENT */}
+    <section className="admin-panel settings-form-panel">
+
+      <div className="settings-section-heading">
+        <div className="settings-section-icon">
+          <KeyRound size={21} />
+        </div>
+
+        <div>
+          <h2>Change Admin Password</h2>
+          <p>
+            Update the password for your authenticated Supabase account.
+          </p>
+        </div>
+      </div>
+
+      <div className="settings-fields-grid">
+
+        <div className="settings-field">
+          <label htmlFor="admin-current-password">
+            Current password
+          </label>
+
+          <input
+            id="admin-current-password"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(event) =>
+              setCurrentPassword(event.target.value)
+            }
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="admin-new-password">
+            New password
+          </label>
+
+          <input
+            id="admin-new-password"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(event) =>
+              setNewPassword(event.target.value)
+            }
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="admin-confirm-password">
+            Confirm new password
+          </label>
+
+          <input
+            id="admin-confirm-password"
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(event) =>
+              setConfirmPassword(event.target.value)
+            }
+          />
+        </div>
+
+      </div>
+
+      <div className="settings-form-actions">
+        <button
+          className="primary-button"
+          type="button"
+          onClick={() => void changeAdminPassword()}
+          disabled={passwordBusy}
+        >
+          <KeyRound size={17} />
+          {passwordBusy ? "Updating..." : "Update Password"}
+        </button>
+
+        {passwordMessage && (
+          <span
+            className={
+              passwordMessage.includes("successfully")
+                ? "settings-inline-success"
+                : "settings-inline-error"
+            }
+          >
+            {passwordMessage}
+          </span>
+        )}
+      </div>
+
+    </section>
+
+    {/* DEVELOPER CONTACT */}
+    <section className="admin-panel settings-form-panel">
+
+      <div className="settings-section-heading">
+        <div className="settings-section-icon">
+          <Code2 size={21} />
+        </div>
+
+        <div>
+          <h2>Developer Contact</h2>
+          <p>
+            Contact information for the website developer and technical support.
+          </p>
+        </div>
+      </div>
+
+      <div className="settings-fields-grid">
+
+        <div className="settings-field">
+          <label htmlFor="developer-name">
+            Developer name
+          </label>
+
+          <input
+            id="developer-name"
+            value={developerName}
+            onChange={(event) =>
+              setDeveloperName(event.target.value)
+            }
+            placeholder="Your name"
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="developer-phone">
+            Contact phone / WhatsApp
+          </label>
+
+          <input
+            id="developer-phone"
+            value={developerPhone}
+            onChange={(event) =>
+              setDeveloperPhone(event.target.value)
+            }
+            placeholder="Your phone or WhatsApp"
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="developer-email">
+            Developer email
+          </label>
+
+          <input
+            id="developer-email"
+            type="email"
+            value={developerEmail}
+            onChange={(event) =>
+              setDeveloperEmail(event.target.value)
+            }
+            placeholder="Your email address"
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="developer-website">
+            Portfolio / website (optional)
+          </label>
+
+          <input
+            id="developer-website"
+            value={developerWebsite}
+            onChange={(event) =>
+              setDeveloperWebsite(event.target.value)
+            }
+            placeholder="https://..."
+          />
+        </div>
+
+      </div>
+
+ <p className="settings-note">
+  Admin and developer contact details are securely saved in the
+  Supabase database. Do not enter or store passwords in these
+  profile fields.
+</p>
+
+    </section>
+
+  </section>
+)}
 
           <footer className="admin-footer">
             <span>© 2026 Gorgeous&Beautiful</span>
@@ -818,6 +1268,7 @@ async function updateOrderStatus(
       </main>
 
       {/* ORDER RECEIPT MODAL */}
+      
       {selectedOrder && (
         <div
           className="modal-backdrop"
@@ -842,14 +1293,18 @@ async function updateOrderStatus(
               </button>
             </div>
 
-            <div className="receipt-content">
-              <div className="receipt-brand">
-                <div className="brand-mark">G&B</div>
-                <div>
-                  <h2>Gorgeous&Beautiful</h2>
-                  <p>We believe that you are Gorgeous</p>
-                </div>
-              </div>
+            <div className="receipt-brand">
+  <img
+    className="gb-logo receipt-logo"
+    src="/gb-logo.webp"
+    alt="Gorgeous & Beautiful logo"
+  />
+
+  <div>
+    <h2>Gorgeous&Beautiful</h2>
+    <p>We believe that you are Gorgeous</p>
+  </div>
+</div>
 
               <div className="receipt-title">
                 <h3>ORDER RECEIPT</h3>
@@ -942,12 +1397,12 @@ async function updateOrderStatus(
                 </div>
               )}
 
-              <p className="receipt-thank-you">
-                Thank you for shopping with Gorgeous&Beautiful!
-              </p>
-            </div>
+             <p className="receipt-thank-you">
+  Thank you for shopping with Gorgeous&Beautiful!
+</p>
 
-            <div className="receipt-actions no-print">
+<div className="receipt-actions no-print">
+
               <div className="receipt-status-control">
                 <label htmlFor="order-status">Change Order Status</label>
                 <select

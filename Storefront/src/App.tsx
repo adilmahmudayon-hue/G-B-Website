@@ -393,13 +393,18 @@ useEffect(() => {
             {mobileMenu ? <X /> : <Menu />}
           </button>
 
-          <a className="brand" href="#">
-            <span className="brand-symbol">G&B</span>
-            <span className="brand-name">
-              GORGEOUS <span>&</span> BEAUTIFUL
-              <small>BEAUTY • CARE • CONFIDENCE</small>
-            </span>
-          </a>
+        <a className="brand" href="#">
+  <img
+    src="/gb-logo.webp"
+    alt="Gorgeous & Beautiful"
+    className="brand-logo"
+  />
+
+  <span className="brand-name">
+    GORGEOUS <span>&</span> BEAUTIFUL
+    <small>BEAUTY • CARE • CONFIDENCE</small>
+  </span>
+</a>
 
           <nav className={`navigation ${mobileMenu ? "navigation-open" : ""}`}>
           <button
@@ -1376,13 +1381,18 @@ onKeyDown={(event) => {
       {/* FOOTER */}
       <footer className="footer">
         <div className="footer-main">
-          <a className="brand footer-brand" href="#">
-            <span className="brand-symbol">G&B</span>
-            <span className="brand-name">
-              GORGEOUS <span>&</span> BEAUTIFUL
-              <small>BEAUTY • CARE • CONFIDENCE</small>
-            </span>
-          </a>
+         <a className="brand footer-brand" href="#">
+  <img
+    src="/gb-logo.webp"
+    alt="Gorgeous & Beautiful"
+    className="brand-logo"
+  />
+
+  <span className="brand-name">
+    GORGEOUS <span>&</span> BEAUTIFUL
+    <small>BEAUTY • CARE • CONFIDENCE</small>
+  </span>
+</a>
 
           <p>
             We believe that you are Gorgeous and you make the world beautiful.
