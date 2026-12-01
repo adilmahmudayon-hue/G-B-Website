@@ -139,22 +139,37 @@ const [loadingProducts, setLoadingProducts] = useState(true);
       return;
     }
 
-    const loadedProducts: Product[] = (data || []).map((item) => ({
-      id: item.id,
-      name: item.name,
-      category: item.category as Category,
-      segment: item.segment,
-      price: Number(item.price),
-      oldPrice:
-        item.old_price == null
-          ? undefined
-          : Number(item.old_price),
-      stock: Number(item.stock),
-      image: item.image || item.images?.[0] || "",
-      images: item.images || [],
-      description: item.description || "",
-      active: item.is_active,
-    }));
+   
+const loadedProducts: Product[] = (data || []).map((item) => {
+  const productImages = Array.isArray(item.images)
+    ? item.images
+    : typeof item.images === "string"
+      ? (() => {
+          try {
+            const parsed = JSON.parse(item.images);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch {
+            return item.images ? [item.images] : [];
+          }
+        })()
+      : [];
+
+  return {
+    id: item.id,
+    name: item.name || "",
+    category: item.category === "Cosmetics" ? "Cosmetics" : "Skincare",
+    segment: item.segment || "",
+    price: Number(item.price || 0),
+    oldPrice:
+      item.old_price == null ? undefined : Number(item.old_price),
+    stock: Number(item.stock || 0),
+    image: item.image || productImages[0] || "",
+    images: productImages,
+    description: item.description || "",
+    active: item.is_active ?? true,
+  };
+});
+
 
     setProducts(loadedProducts);
     onProductCountChange?.(loadedProducts.length);
@@ -235,12 +250,13 @@ const [loadingProducts, setLoadingProducts] = useState(true);
   }
 
   function changeCategory(category: Category) {
-    setForm((previous) => ({
-      ...previous,
-      category,
-      segment: segments[category][0] || "",
-    }));
-  }
+  setForm((previous) => ({
+    ...previous,
+    category,
+    segment:
+      (segments[category] ?? defaultSegments[category] ?? [])[0] || "",
+  }));
+}
 
 
 async function uploadImage(file?: File) {
@@ -519,7 +535,7 @@ async function toggleActive(id: string) {
                 <h4>{category}</h4>
 
                 <div className="pm-segment-list">
-                  {segments[category].map((segment) => (
+                  {(segments[category] ?? defaultSegments[category] ?? []).map((segment) => (
                     <span key={segment}>{segment}</span>
                   ))}
                 </div>
@@ -746,7 +762,7 @@ async function toggleActive(id: string) {
               <label>Choose Product Segment *</label>
 
               <div className="pm-checkbox-segments">
-                {segments[form.category].map((segment) => (
+                {(segments[form.category] ?? defaultSegments[form.category] ?? []).map((segment) => (
                   <label
                     key={segment}
                     className={`pm-segment-option ${
@@ -845,7 +861,7 @@ async function toggleActive(id: string) {
 
 <div className="pm-upload-area">
   <div className="pm-multiple-photo-grid">
-    {form.images.map((photo, index) => (
+    {(Array.isArray(form.images) ? form.images : []).map((photo, index) => (
       <div
         className={`pm-multiple-photo ${
           index === 0 ? "main-photo" : ""
